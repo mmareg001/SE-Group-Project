@@ -1,5 +1,3 @@
-import math
-
 class Key:
     '''
     this class is a wrapper for various variables related to encrypting and decrypting numbers
