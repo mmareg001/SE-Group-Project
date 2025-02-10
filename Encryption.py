@@ -1,6 +1,6 @@
 class Key:
     '''
-    this class is a wrapper for various variables related to encrypting and decrypting numbers
+    this class contains various variables related to encrypting and decrypting numbers
     Takes 2 large prime numbers, they have to be prime or the key won't work
     
     generates keys for RSA encryption based on the 2 prime numbers
