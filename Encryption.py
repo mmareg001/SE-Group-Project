@@ -19,7 +19,7 @@ class Key:
 
 def GeneratePrivKey(a, b):
     '''
-    finds the private key using the extended euclidean algorithm
+    finds and returns the private key using the extended euclidean algorithm
     '''
     results = []
     while a != 0:
@@ -38,12 +38,14 @@ def GeneratePrivKey(a, b):
 def Encrypt(pubKey, message):
     '''
     encrypts message using a public key, message must be an integer
+    Returns encrypted message
     '''
     return pow(message, pubKey[0], pubKey[1]) # we use python's built in pow() function as it has an optional modulus parameter which curcumvents overflows
 
 def Decrypt(privKey, pubKey, ciphertext):
     '''
     decrypts message using a private key, keys and cyphertext must be related
+    Returns decrypted message
     '''
     return pow(ciphertext, privKey, pubKey[1])
 
@@ -56,5 +58,11 @@ message = Encrypt(keys.pubKey, message)
 print(message)
 message = Decrypt(keys.privKey, keys.pubKey, message)
 print(message)
+'''
+
+'''
+TODO:
+    - System to encode strings into integers for encryption (use python's built in function ord())
+    - System to convert encoded strings back
 '''
 
