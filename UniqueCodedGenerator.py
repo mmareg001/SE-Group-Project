@@ -11,7 +11,7 @@ def schoolcodegen(amount):
     parta = genparta()
     
     #Check first 5 for uniqness
-    while any(str(code)[:3] == parta for code in codelisttray + codelist):
+    while any(str(code)[:5] == parta for code in codelisttray + codelist):
         parta = genparta()
             
     while amount > 0:
@@ -28,7 +28,7 @@ def communitycodegen(i):
         
         parta = genparta()
         
-        while any(str(code)[:3] == parta for code in codelisttray + codelist):
+        while any(str(code)[:5] == parta for code in codelisttray + codelist):
             parta = genparta()
             
         partb = genpartb()
