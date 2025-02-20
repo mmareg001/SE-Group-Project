@@ -28,10 +28,13 @@ class HomeScreen(BaseScreen):
 class CommunityScreen(BaseScreen):
     pass
 
+class ReportScreen(BaseScreen):
+    pass
+
 class LibraryScreen(BaseScreen):
     pass
 
-class ReportScreen(BaseScreen):
+class MessagesScreen(BaseScreen):
     pass
 
 class KomodoHubApp(App):
@@ -40,8 +43,9 @@ class KomodoHubApp(App):
         sm.add_widget(LoginScreen(name="login"))
         sm.add_widget(HomeScreen(name="home"))
         sm.add_widget(CommunityScreen(name="community"))
-        sm.add_widget(LibraryScreen(name="library"))
         sm.add_widget(ReportScreen(name="report"))
+        sm.add_widget(LibraryScreen(name="library"))
+        sm.add_widget(MessagesScreen(name="messages"))
 
         return sm
 
