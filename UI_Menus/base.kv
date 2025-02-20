@@ -1,0 +1,32 @@
+<BaseScreen>:
+    FloatLayout:
+        # Circular Profile Picture Placeholder
+        Image:
+            source: ''
+            size_hint: None, None
+            size: 50, 50
+            pos_hint: {'right': 0.95, 'top': 0.95}
+            canvas.before:
+                Color:
+                    rgba: 1, 1, 1, 1
+                Ellipse:
+                    pos: self.pos
+                    size: self.size
+
+        # Bottom navigation bar
+        BoxLayout:
+            size_hint_y: None
+            height: '50dp'
+            pos_hint: {'x': 0, 'y': 0}
+            Button:
+                text: 'Home'
+                on_release: app.root.current = 'home'
+            Button:
+                text: 'Communities'
+                on_release: app.root.current = 'community'
+            Button:
+                text: 'Libraries'
+                on_release: app.root.current = 'library'
+            Button:
+                text: 'Report'
+                on_release: app.root.current = 'report'
