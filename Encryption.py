@@ -11,24 +11,64 @@ class HybridEncryptor:
     If no keys are provided, the object generates new RSA and AES keys.
     """
 
-    def __init__(self, encrypted_aes=None, rsa_key=None):
+    def __init__(self, encrypted_aes=None, combined_rsa_bytes=None):
 
-        if rsa_key is None:
+        if combined_rsa_bytes is None:
             self.prime1, self.prime2 = getPrime(512), getPrime(512)
             self.generate_rsa_key(self.prime1, self.prime2)
         else:
-            self.rsa_key = rsa_key
+            self.rsa_key = self.bytes_to_rsa_key(combined_rsa_bytes)
 
         if encrypted_aes is None:
             self.aes_key = urandom(32)
         else:
             self.aes_key = self.decrypt_rsa(encrypted_aes)
 
+    def bytes_to_rsa_key(self, combined_rsa_bytes):
+        """
+        Method to convert the database stored bytes of the RSA key to the original structure, done on initialization
+        """
+        # Finds the length of the public exponent (2 bytes)
+        public_exponent_length = int.from_bytes(combined_rsa_bytes[:2], 'big')
+        public_exponent_bytes = combined_rsa_bytes[2:2 + public_exponent_length]
+
+        # Finds the length of the modulus (2 bytes)
+        modulus_length = int.from_bytes(combined_rsa_bytes[2 + public_exponent_length:4 + public_exponent_length],'big')
+        modulus_bytes = combined_rsa_bytes[4 + public_exponent_length:4 + public_exponent_length + modulus_length]
+
+        # Leftover bytes are the private exponent
+        private_exponent_bytes = combined_rsa_bytes[4 + public_exponent_length + modulus_length:]
+
+        # Convert bytes back to integers
+        public_exponent = int.from_bytes(public_exponent_bytes, 'big')
+        modulus = int.from_bytes(modulus_bytes, 'big')
+        private_exponent = int.from_bytes(private_exponent_bytes, 'big')
+
+        # Return RSA key
+        return ((public_exponent, modulus), private_exponent)
+
+
+    def rsa_key_to_bytes(self):
+        """
+        Method to convert the original structure of the RSA key to bytes to be stored in the database
+        """
+        # Separates public and private keys
+        public_exponent, modulus = self.rsa_key[0]
+        private_exponent = self.rsa_key[1]
+
+        # Converts public and private keys to bytes
+        public_exponent_bytes = public_exponent.to_bytes((public_exponent.bit_length() + 7) // 8, 'big')
+        modulus_bytes = modulus.to_bytes((modulus.bit_length() + 7) // 8, 'big')
+        private_exponent_bytes = private_exponent.to_bytes((private_exponent.bit_length() + 7) // 8, 'big')
+
+        # Combines everything whilst keeping track of the lengths
+        return (len(public_exponent_bytes).to_bytes(2, 'big') + public_exponent_bytes +
+                len(modulus_bytes).to_bytes(2, 'big') + modulus_bytes + private_exponent_bytes)
+
     def generate_rsa_key(self, prime1, prime2):
         """
         Generate RSA key pair using given/generated primes and a common exponent (e = 65537).
         """
-
         n = prime1 * prime2
         eulers_phi = (prime1 - 1) * (prime2 - 1)
         e = 65537
@@ -53,8 +93,11 @@ class HybridEncryptor:
         # Encrypts padded message with AES (update is for chunking message)
         encrypted_message = encryptor.update(padded_message) + encryptor.finalize()
 
+        # Encrypt the AES key
+        encrypted_aes = self.encrypt_rsa(self.aes_key)
+
         # Encodes encrypted message with base64 bytes then decodes it to a string (to be able to be used by JSON)
-        return [base64.b64encode(iv + encrypted_message).decode(), self.encrypt_rsa(self.aes_key), self.rsa_key]
+        return [base64.b64encode(iv + encrypted_message).decode(), encrypted_aes.to_bytes((encrypted_aes.bit_length() + 7) // 8, 'big'), self.rsa_key_to_bytes()]
 
     def encrypt_rsa(self, aes_key):
         """
@@ -89,10 +132,11 @@ class HybridEncryptor:
         message = unpadder.update(padded_message) + unpadder.finalize()
         return message.decode()
 
-    def decrypt_rsa(self, encrypted_aes):
+    def decrypt_rsa(self, encrypted_aes_bytes):
         """
         Decrypt AES key using RSA, return decrypted AES key.
         """
+        encrypted_aes = int.from_bytes(encrypted_aes_bytes, 'big')
         # Retrieves private key and modulus (n)
         d = self.rsa_key[1]
         n = self.rsa_key[0][1]
@@ -104,16 +148,18 @@ class HybridEncryptor:
         # Ensure AES key is exactly 32 bytes
         return aes_key[-32:]
 
-#encryptor1 = Encryptor()
+#encryptor1 = HybridEncryptor()
 #message = "Hello, this is a secret message!"
 #encrypted_message, encrypted_aes, rsa_key = encryptor1.encrypt_aes(message)
 #message = "HiHiHiHi"
 #encrypted_message2 = encryptor1.encrypt_aes(message)[0]
-#encryptor2 = Encryptor(encrypted_aes, rsa_key)
+#encryptor2 = HybridEncryptor(encrypted_aes, rsa_key)
 #decrypted_message = encryptor2.decrypt_aes(encrypted_message)
 #decrypted_message2 = encryptor2.decrypt_aes(encrypted_message2)
 #print("Decrypted Message:", decrypted_message)
 #print("Decrypted Message 2:", decrypted_message2)
+#print(encrypted_aes)
+#print(rsa_key)
 
 """
 References:

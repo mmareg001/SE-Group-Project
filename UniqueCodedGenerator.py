@@ -1,65 +1,43 @@
 import random
+import string
+import sqlite3
 
-codelisttray = [] #To hold the new codes generated
-codelist = [123456789]  #Temporary placeholder for full list of code stored
-retries = 0
+DB_NAME = "project_database.db"
 
-parta = []
-partb = []
+def db_check(code):
+    """Checks if the unique code exists in the database."""
+    with sqlite3.connect(DB_NAME) as conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT COUNT(*) FROM unique_code WHERE valid_unique_code = ?", (code,))
+        return cursor.fetchone()[0] > 0  # Returns True if code exists
 
-#Will generate code of school strcutre
-def schoolcodegen(amount):
-    global codelisttray
-    
-    parta = genparta()
-    
-    #Check first 5 for uniqness
-    while any(str(code)[:5] == parta for code in codelisttray + codelist):
-        parta = genparta()
-        retries += 1
-        if retries > 10:
-            print("Error: Could not generate a unique code.")
-            return
-            
-    while amount >= 1:
-        print(parta)
-        code = 0        
-        partb = genpartb()
-        
-        code = ''.join(parta + partb)
-        codelisttray.append(code)
-        amount -= 1
-    
-    return codelisttray   
-        
-#Will generate unique random code
-def communitycodegen(amount):
-    global codelisttray
-    while amount >= 1:
-        code = 0
-        parta = genparta()
-        
-        while any(str(code)[:5] == parta for code in codelisttray + codelist):
-            parta = genparta()
-            retries += 1
-            if retries > 10:
-                print("Error: Could not generate a unique code.")
-                return
-                    
-        partb = genpartb()
-            
-        code = ''.join(parta + partb)
-        codelisttray.append(code)
-        amount -= 1
-        
-    return(code) 
-        
-def genparta(): #Generate first 5
-    return ''.join([str(random.randrange(0, 9)) for _ in range(5)])
-            
-def genpartb(): #Generate last 4
-    return ''.join([str(random.randrange(0, 9)) for _ in range(4)])
+def db_insert(code):
+    """Inserts a new unique code into the database."""
+    with sqlite3.connect(DB_NAME) as conn:
+        cursor = conn.cursor()
+        cursor.execute("INSERT INTO unique_code (valid_unique_code) VALUES (?)", (code,))
+        conn.commit()  # Save changes
 
-def emptytray():
-    global codelisttray
-    codelisttray = []
+# Generates a list of unique codes and stores them in the database with their respective organisation
+def generate_code(amount, organisation, class_id=None):
+    """
+    Generates a list of unique codes and stores them in the database.
+    First 4 characters of the code is the organisation ID.
+    Next 4 characters of the code is the class if a school
+    Last 2 characters of the code is a random string to make the code unique
+    """
+    if class_id is None:
+        class_id = ""
+
+    code_list = []
+    while len(code_list) < amount:
+        random_string = ''.join(random.choices(string.ascii_letters + string.digits, k=2))
+        code = organisation + class_id + random_string
+        if not db_check(code):
+            db_insert(code)  # Store in database
+            code_list.append(code)
+    return code_list
+
+#print(generate_code(1, "L3Zk"))
+#print(generate_code(1, "L3Zk", "AC41"))
+#print(generate_code(1, "R9m2"))

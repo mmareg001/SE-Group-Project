@@ -42,7 +42,7 @@ class KomodoHubApp(App):
         sm = ScreenManager()
         sm.add_widget(LoginScreen(name="login"))
         sm.add_widget(HomeScreen(name="home"))
-        sm.add_widget(OrganisationsScreen(name="community"))
+        sm.add_widget(OrganisationsScreen(name="organisations"))
         sm.add_widget(ReportScreen(name="report"))
         sm.add_widget(LibraryScreen(name="library"))
         sm.add_widget(MessagesScreen(name="messages"))
