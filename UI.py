@@ -11,8 +11,8 @@ from re import S
 import os
 import sqlite3
 import Encryption
+import Account_Register
 
-schoolMode = True
 DB_NAME = "project_database.db"
 
 # Load all .kv files from the UI_Menus directory
@@ -47,11 +47,13 @@ class LoginScreen(BaseScreen):
         username = self.ids.username.text
         password = self.ids.password.text
 
+        # Check if the username and password match a record in the database
         with sqlite3.connect(DB_NAME) as conn:
             cursor = conn.cursor()
             cursor.execute("SELECT password,encrypted_aes,rsa_key,org_type FROM user_info WHERE username = ?", (username,))
             result = cursor.fetchone()
 
+            # If a match for the username is found, check if the password is correct
             if result:
                 stored_password, encrypted_aes, rsa_key, org_type = result
                 encryptor = Encryption.HybridEncryptor(encrypted_aes, rsa_key)
@@ -69,8 +71,48 @@ class LoginScreen(BaseScreen):
             else:
                 self.ids.login_message.text = "User not found!"
 
+class RegisterScreen(BaseScreen):
+    def validate_register(self):
+        """
+        Validate the user's registration credentials.
+        Takes in the unique code, username, password, and confirm password entered by the user.
+        Checks if the unique code, username, and password match a record in the database.
+        If a match is found, the user is redirected to the login screen.
+        If the passwords do not match, or the password is less than 8 characters long, an error message is displayed.
+        If the registration is successful, the user is redirected to the login screen.
+        """
+        unique_code = self.ids.unique_code.text
+        username = self.ids.username.text
+        password = self.ids.password.text
+        confirm_password = self.ids.confirm_password.text
 
+        # Check if the user has filled in all the required fields
+        if not unique_code or not username or not password or not confirm_password:
+            self.ids.register_message.text = "Please fill in all fields."
+            return
 
+        # Check if the password and confirm password match
+        if password != confirm_password:
+            self.ids.register_message.text = "Passwords do not match."
+            return
+
+        # Check if the password is at least 8 characters long
+        if len(password) < 8:
+            self.ids.register_message.text = "Password must be at least 8 characters long."
+            return
+
+        # Register the user in the database and redirect to the login screen if successful
+        try:
+            result = Account_Register.register(unique_code, username, password)
+            self.ids.register_message.text = result
+            self.ids.unique_code.text = ""
+            self.ids.username.text = ""
+            self.ids.password.text = ""
+            self.ids.confirm_password.text = ""
+            if result == "Registration successful!":
+                komodoHubApp.sm.current = 'login'
+        except Exception as e:
+            self.ids.register_message.text = str(e)
 
 
 
@@ -111,6 +153,7 @@ class KomodoHubApp(App):
 
 
         self.sm.add_widget(LoginScreen(name="login"))
+        self.sm.add_widget(RegisterScreen(name="register"))
         self.sm.add_widget(HomeScreen(name="home"))
         self.sm.add_widget(OrganisationsScreen(name="organisations"))
         self.sm.add_widget(ReportScreen(name="report"))

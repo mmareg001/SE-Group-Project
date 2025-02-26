@@ -4,6 +4,10 @@ import Encryption
 DB_NAME = "project_database.db"
 
 def db_type(code):
+    """
+    Returns the type of the organisation based on the unique code.
+    Takes in the unique code as a parameter.
+    """
     with sqlite3.connect(DB_NAME) as conn:
         cursor = conn.cursor()
         cursor.execute("SELECT org_type FROM organisations WHERE org_id = ?", (code[:4],))
@@ -15,26 +19,33 @@ def register(code, username, password):
     Takes in the unique code, username, and password.
     Encrypts the password and stores it in the database along with other information.
     Deletes the unique code from the database.
+    Returns a message indicating whether the registration statement.
     """
-    if db_check(code):
-        encryptor = Encryption.HybridEncryptor()
-        encrypted_password, encrypted_aes, rsa_key = encryptor.encrypt_aes(password)
+    with sqlite3.connect(DB_NAME) as conn:
+        cursor = conn.cursor()
 
-        if len(code) == 10:
-            class_id = code[4:8]
-        else:
-            class_id = None
+        cursor.execute("SELECT username FROM user_info WHERE username = ?", (username,))
+        if cursor.fetchone():
+            return "Username already exists"
 
-        with sqlite3.connect(DB_NAME) as conn:
-            cursor = conn.cursor()
+        if db_check(code):
+            encryptor = Encryption.HybridEncryptor()
+            encrypted_password, encrypted_aes, rsa_key = encryptor.encrypt_aes(password)
+
+            if len(code) == 10:
+                class_id = code[4:8]
+            else:
+                class_id = None
+
             cursor.execute(
                 "INSERT INTO user_info (username, password, encrypted_aes, rsa_key, user_org, org_type, user_class) "
                 "VALUES (?, ?, ?, ?, ?, ?, ?)",
                 (username, encrypted_password, encrypted_aes, rsa_key, code[:4], db_type(code), class_id))
             cursor.execute("DELETE FROM unique_code WHERE valid_unique_code = ?", (code,))
             conn.commit()
-    else:
-        print("Invalid code")
+            return "Registration successful!"
+        else:
+            return "Invalid unique code"
 
 # register("L3Zk6d", "Kale", "Test1234")
 # register("L3ZkAC419M", "Tom", "Test1234")
