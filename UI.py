@@ -101,6 +101,9 @@ class SchoolAssignmentsScreen(BaseScreen):
 class SchoolGameScreen(BaseScreen):
     pass
 
+class AccountPage(BaseScreen):
+    pass
+
 class KomodoHubApp(App):
     def build(self):
         self.sm = ScreenManager()
@@ -118,6 +121,8 @@ class KomodoHubApp(App):
         self.sm.add_widget(ClassContentScreen(name="school_content"))
         self.sm.add_widget(SchoolAssignmentsScreen(name="school_assignments"))
         self.sm.add_widget(SchoolGameScreen(name="school_game"))
+
+        self.sm.add_widget(AccountPage(name="account_page"))
 
         return self.sm
 
