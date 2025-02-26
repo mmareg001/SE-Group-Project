@@ -9,9 +9,11 @@ from kivy.uix.floatlayout import FloatLayout
 from kivy.lang import Builder
 from re import S
 import os
-
+import sqlite3
+import Encryption
 
 schoolMode = True
+DB_NAME = "project_database.db"
 
 # Load all .kv files from the UI_Menus directory
 for file in os.listdir("UI_Menus"):
@@ -22,17 +24,55 @@ for file in os.listdir("UI_Menus"):
 
 class HomeButton(Button):
     def on_release(self):
-        if (schoolMode):
-            komodoHubApp.sm.current = 'school'
-
+        app = App.get_running_app()
+        if app.account_type:
+            if app.account_type == 'school':
+                komodoHubApp.sm.current = 'school'
+            else:
+                komodoHubApp.sm.current = 'home'
         else:
-            komodoHubApp.sm.current = 'home'
+            komodoHubApp.sm.current = 'login'
 
 class BaseScreen(Screen):
     pass
 
 class LoginScreen(BaseScreen):
-    pass
+    def validate_login(self):
+        """
+        Validate the user's login credentials.
+        Takes in the username and password entered by the user.
+        Checks if the username and password match a record in the database.
+        If a match is found, the user is redirected to the appropriate screen based on their account type.
+        """
+        username = self.ids.username.text
+        password = self.ids.password.text
+
+        with sqlite3.connect(DB_NAME) as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT password,encrypted_aes,rsa_key,org_type FROM user_info WHERE username = ?", (username,))
+            result = cursor.fetchone()
+
+            if result:
+                stored_password, encrypted_aes, rsa_key, org_type = result
+                encryptor = Encryption.HybridEncryptor(encrypted_aes, rsa_key)
+                decrypted_password = encryptor.decrypt_aes(stored_password)
+
+                if decrypted_password == password:
+                    app = App.get_running_app()
+                    app.account_type = org_type
+                    if org_type == 'school':
+                        komodoHubApp.sm.current = 'school'
+                    else:
+                        komodoHubApp.sm.current = 'home'
+                else:
+                    self.ids.login_message.text = "Incorrect password!"
+            else:
+                self.ids.login_message.text = "User not found!"
+
+
+
+
+
 
 class HomeScreen(BaseScreen):
     pass
@@ -64,6 +104,9 @@ class SchoolGameScreen(BaseScreen):
 class KomodoHubApp(App):
     def build(self):
         self.sm = ScreenManager()
+        self.account_type = None
+
+
         self.sm.add_widget(LoginScreen(name="login"))
         self.sm.add_widget(HomeScreen(name="home"))
         self.sm.add_widget(OrganisationsScreen(name="organisations"))
