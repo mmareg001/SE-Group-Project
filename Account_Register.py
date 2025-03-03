@@ -1,59 +1,99 @@
-from UniqueCodedGenerator import db_check
-import sqlite3
-import Encryption
-DB_NAME = "project_database.db"
+from UniqueCodedGenerator import *
 
-def db_type(code):
-    """
-    Returns the type of the organisation based on the unique code.
-    Takes in the unique code as a parameter.
-    """
-    with sqlite3.connect(DB_NAME) as conn:
-        cursor = conn.cursor()
-        cursor.execute("SELECT org_type FROM organisations WHERE org_id = ?", (code[:4],))
-        return cursor.fetchone()[0]
+task = True
+communityacclist = []
+schoolacclist = []
+ 
+  
 
-def register(code, username, password):
-    """
-    Registers a new user in the database.
-    Takes in the unique code, username, and password.
-    Encrypts the password and stores it in the database along with other information.
-    Deletes the unique code from the database.
-    Returns a message indicating whether the registration statement.
-    """
-    with sqlite3.connect(DB_NAME) as conn:
-        cursor = conn.cursor()
+def GenStudentID(): #Create student accouunt ID code (for school educators)
+    try:
+        create = int(input("Enter amount desired: "))
+        gencodes = schoolcodegen(create)
+    except ValueError:
+        print("Please enter a number")
+        pass
+        
+    print(gencodes)
+        
+    confirm = input("Confirm generation (Y/N): ") #For user to double check generated data before commiting to database
+    if confirm.lower() == "y":
+        codelist += gencodes
+        emptytray()
+        print(gencodes, "\n", codelist)
+            
+    elif confirm.lower() == "n":
+        emptytray()
+        print(gencodes, "\n", codelist)
+            
+    else:
+        print("Unrecognized input. Generation Terminated")
+        emptytray()
+            
+def GenCommunityACC(): #Create community account
+    FUsername = str(input("Enter First Name: "))
+    LUsername = str(input("Enter Last Name: "))
+    code = communitycodegen(1)
+        
+    print("Code: ", code, 
+          "\nFirst Name: ", FUsername, 
+            "\nLast Name: ", LUsername)
 
-        cursor.execute("SELECT username FROM user_info WHERE username = ?", (username,))
-        if cursor.fetchone():
-            return "Username already exists"
-
-        if db_check(code):
-            encryptor = Encryption.HybridEncryptor()
-            encrypted_password, encrypted_aes, rsa_key = encryptor.encrypt_aes(password)
-
-            if len(code) == 10:
-                class_id = code[4:8]
-            else:
-                class_id = None
-
-            cursor.execute(
-                "INSERT INTO user_info (username, password, encrypted_aes, rsa_key, user_org, org_type, user_class) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (username, encrypted_password, encrypted_aes, rsa_key, code[:4], db_type(code), class_id))
-            cursor.execute("DELETE FROM unique_code WHERE valid_unique_code = ?", (code,))
-            conn.commit()
-            return "Registration successful!"
-        else:
-            return "Invalid unique code"
-
-# register("L3Zk6d", "Kale", "Test1234")
-# register("L3ZkAC419M", "Tom", "Test1234")
-# register("R9m2J4", "Scott", "Test1234")
-# with sqlite3.connect(DB_NAME) as conn:
-#    cursor = conn.cursor()
-#    cursor.execute("SELECT * FROM user_info")
-#    for row in cursor.fetchall():
-#        for col in row:
-#            print(col)
-
+    confirm = input("Confirm information (Y/N): ") #For user to double check generated data before commiting to database
+    if confirm.lower() == "y" or "yes":
+        communityacclist.append([code, FUsername, LUsername])
+        emptytray()
+        print(communityacclist)
+        
+    elif confirm.lower() == "n" or "no":
+        emptytray()
+            
+    else:
+        print("Unrecognized input. Generation Terminated")
+        emptytray()
+            
+def GenStudentAcc(): #Create student account based on generated code 
+    code = input("Enter your given code: ")
+    FUsername = str(input("Enter First Name: "))
+    LUsername = str(input("Enter Last Name: "))
+        
+    if (str(stored_code) == str(code) for stored_code in codelist) and len(code) == 9:
+        schoolacclist.append([code, FUsername, LUsername])
+        print("Sucessfully created account.")
+        print(schoolacclist)
+    else:
+        print("Error user code not found.")
+                
+def GenEduAcc(): #Create educator account
+    FUsername = str(input("Enter First Name: "))
+    LUsername = str(input("Enter Last Name: "))
+    Schname = str(input("Enter School Name: "))
+    print(FUsername, LUsername, Schname)
+            
+    confirm = input("Confirm information (Y/N): ") #For user to double check generated data before commiting to database
+    if confirm.lower() == "y" or "yes":
+        schoolacclist.append(["Educator", FUsername, LUsername, Schname])
+        print(schoolacclist)
+                
+    elif confirm.lower() == "n" or "no":
+        pass
+            
+    else:
+        print("Unrecognized input. Generation Terminated")
+        emptytray()
+            
+while task == True:
+    acc_type = input("Account type: ")
+    
+    match acc_type:
+        case 1:
+            GenStudentID()
+        
+        case 2:
+            GenCommunityACC()
+        
+        case 3:
+            GenStudentID
+        
+        case 4:
+            GenEduAcc
