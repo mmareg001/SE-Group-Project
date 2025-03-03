@@ -3,10 +3,10 @@ from UniqueCodedGenerator import *
 task = True
 communityacclist = []
 schoolacclist = []
- 
   
-
+  
 def GenStudentID(): #Create student accouunt ID code (for school educators)
+    codelist = getcodelist()
     try:
         create = int(input("Enter amount desired: "))
         gencodes = schoolcodegen(create)
@@ -20,11 +20,11 @@ def GenStudentID(): #Create student accouunt ID code (for school educators)
     if confirm.lower() == "y":
         codelist += gencodes
         emptytray()
-        print(gencodes, "\n", codelist)
+        print(codelist)
             
     elif confirm.lower() == "n":
         emptytray()
-        print(gencodes, "\n", codelist)
+        print(codelist)
             
     else:
         print("Unrecognized input. Generation Terminated")
@@ -52,7 +52,8 @@ def GenCommunityACC(): #Create community account
         print("Unrecognized input. Generation Terminated")
         emptytray()
             
-def GenStudentAcc(): #Create student account based on generated code 
+def GenStudentAcc(): #Create student account based on generated code
+    codelist = getcodelist() 
     code = input("Enter your given code: ")
     FUsername = str(input("Enter First Name: "))
     LUsername = str(input("Enter Last Name: "))
@@ -83,7 +84,7 @@ def GenEduAcc(): #Create educator account
         emptytray()
             
 while task == True:
-    acc_type = input("Account type: ")
+    acc_type = int(input("Account type: "))
     
     match acc_type:
         case 1:
@@ -93,7 +94,7 @@ while task == True:
             GenCommunityACC()
         
         case 3:
-            GenStudentID
+            GenStudentAcc()
         
         case 4:
-            GenEduAcc
+            GenEduAcc()
