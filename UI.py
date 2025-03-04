@@ -43,6 +43,9 @@ class Posts(RecycleView):
         self.data = [{"username": "user " + str(x), "message": "message" + str(x)}for x in range(10)]
 
 class Post(BoxLayout):
+    """
+    The standard structure for posts uses stringproperties to have the user change the text
+    """
     username = StringProperty()
     profilePicture = StringProperty()
     message = StringProperty()
