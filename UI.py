@@ -1,5 +1,6 @@
 from kivy.app import App
 from kivy.uix.screenmanager import ScreenManager, Screen
+from kivy.uix.scrollview import ScrollView
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.button import Button
 from kivy.uix.label import Label
@@ -129,7 +130,21 @@ class LibraryScreen(BaseScreen):
     pass
 
 class MessagesScreen(BaseScreen):
-    pass
+    def send_message(self):
+        message_input = self.ids.message_input
+        messages_layout = self.ids.messages_layout
+
+        message = message_input.text.strip()
+        if message:
+            label = Label(
+                text=message,
+                size_hint_y=None,
+                height=40
+            )
+            messages_layout.add_widget(label)
+            message_input.text = ''  # Clear input after sending
+
+
 
 class SchoolScreen(BaseScreen):
     pass
@@ -172,4 +187,5 @@ class KomodoHubApp(App):
 if __name__ == "__main__":
     komodoHubApp = KomodoHubApp()
     komodoHubApp.run()
+
 
