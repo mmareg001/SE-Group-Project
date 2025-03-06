@@ -122,23 +122,15 @@ class HomeScreen(BaseScreen):
 
 class OrganisationsScreen(BaseScreen):
     def on_enter(self):
-        """
-        Populate the organisations screen with buttons for each organization in the database.
-        This method is called when the user navigates to the organisations screen.
-        """
-        # Clear previous buttons
         org_layout = self.ids.org_layout
-
-        # Fetch organizations from the database
+        org_layout.clear_widgets()  # Clear previous buttons
         with sqlite3.connect(DB_NAME) as conn:
             cursor = conn.cursor()
-            cursor.execute("SELECT org_name,org_type FROM organisations ")  # Adjust query to match your database structure
+            cursor.execute("SELECT org_name FROM organisations")  # Adjust query to match your database structure
             organisations = cursor.fetchall()
-
-            # Create buttons for each organization
             for org in organisations:
-                org_name = org[0]  # Assuming org_name is the first column in the result
-                btn = Button(text=org_name)
+                org_name = org[0]
+                btn = Button(text=org_name, size_hint_y=None, height=40)
                 btn.bind(on_release=lambda btn: self.on_release(btn.text))
                 org_layout.add_widget(btn)
 
