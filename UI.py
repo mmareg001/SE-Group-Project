@@ -1,3 +1,4 @@
+from keyboard import on_release
 from kivy.app import App
 from kivy.uix.behaviors import ButtonBehavior
 from kivy.uix.screenmanager import ScreenManager, Screen
@@ -145,7 +146,23 @@ class HomeScreen(BaseScreen):
     pass
 
 class OrganisationsScreen(BaseScreen):
-    pass
+    def on_enter(self):
+        org_layout = self.ids.org_layout
+        org_layout.clear_widgets()  # Clear previous buttons
+        with sqlite3.connect(DB_NAME) as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT org_name FROM organisations")  # Adjust query to match your database structure
+            organisations = cursor.fetchall()
+            for org in organisations:
+                org_name = org[0]
+                btn = Button(text=org_name, size_hint_y=None, height=40)
+                btn.bind(on_release=lambda btn: self.on_release(btn.text))
+                org_layout.add_widget(btn)
+
+    def on_release(self, org_name):
+        app = App.get_running_app()
+        app.current_org = org_name
+        komodoHubApp.sm.current = 'community_posts'
 
 class ReportScreen(BaseScreen):
     pass
@@ -165,6 +182,13 @@ class ClassContentScreen(BaseScreen):
 class SchoolAssignmentsScreen(BaseScreen):
     pass
 
+class CommunityPostsScreen(BaseScreen):
+    pass
+
+class CommunityCreatePostScreen(BaseScreen):
+    pass
+
+
 class SchoolGameScreen(BaseScreen):
     pass
 
@@ -175,12 +199,12 @@ class KomodoHubApp(App):
     def build(self):
         self.sm = ScreenManager()
         self.account_type = None
+        self.current_org = None
 
 
         self.sm.add_widget(LoginScreen(name="login"))
         self.sm.add_widget(RegisterScreen(name="register"))
         self.sm.add_widget(HomeScreen(name="home"))
-        self.sm.add_widget(OrganisationsScreen(name="organisations"))
         self.sm.add_widget(ReportScreen(name="report"))
         self.sm.add_widget(LibraryScreen(name="library"))
         self.sm.add_widget(MessagesScreen(name="messages"))
@@ -189,6 +213,10 @@ class KomodoHubApp(App):
         self.sm.add_widget(ClassContentScreen(name="school_content"))
         self.sm.add_widget(SchoolAssignmentsScreen(name="school_assignments"))
         self.sm.add_widget(SchoolGameScreen(name="school_game"))
+
+        self.sm.add_widget(OrganisationsScreen(name='organisations'))
+        self.sm.add_widget(CommunityPostsScreen(name='community_posts'))
+        self.sm.add_widget(CommunityCreatePostScreen(name='community_create_post'))
 
         self.sm.add_widget(AccountPage(name="account_page"))
 
