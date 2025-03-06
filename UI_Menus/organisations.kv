@@ -1,4 +1,20 @@
-<OrganisationScreen@BaseScreen>:
-    Label:
-        text: "Organisations Screen"
-        pos_hint: {'center_x': 0.5, 'center_y': 0.6}
+<OrganiationsScreen@BaseScreen>:
+    BoxLayout:
+        orientation: 'vertical'
+        size_hint: 0.8, 0.5
+        pos_hint: {'center_x': 0.5, 'center_y': 0.5}
+        spacing: 30
+
+        Label:
+            text: 'List of Communities'
+            font_size: 20
+            size_hint_y: None
+            height: 40
+
+        Button:
+            text: 'Community 1'
+            on_release: app.root.current = 'community_posts'
+
+        Button:
+            text: 'Community 2'
+            on_release: app.root.current = 'community_posts'

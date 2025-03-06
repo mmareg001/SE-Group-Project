@@ -1,0 +1,21 @@
+<CommunityPostsScreen@BaseScreen>:
+    name: 'community_posts'
+    BoxLayout:
+        orientation: 'vertical'
+        size_hint: 0.9, 0.8
+        pos_hint: {'center_x': 0.5, 'center_y': 0.5}
+        spacing: 20
+
+        Label:
+            id: community_title
+            text: 'Community Posts'
+            font_size: 24
+            bold: True
+
+        ScrollView:
+            BoxLayout:
+                id: posts_container
+                orientation: 'vertical'
+                size_hint_y: None
+                height: self.minimum_height
+                spacing: 10

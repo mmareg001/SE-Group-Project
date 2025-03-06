@@ -39,5 +39,5 @@ def generate_code(amount, organisation, class_id=None):
     return code_list
 
 #print(generate_code(1, "L3Zk"))
-#print(generate_code(1, "L3Zk", "AC41"))
+print(generate_code(1, "L3Zk", "AC41"))
 #print(generate_code(1, "R9m2"))

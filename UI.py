@@ -140,6 +140,13 @@ class ClassContentScreen(BaseScreen):
 class SchoolAssignmentsScreen(BaseScreen):
     pass
 
+class CommunityPostsScreen(BaseScreen):
+    pass
+
+class CommunityCreatePostScreen(BaseScreen):
+    pass
+
+
 class SchoolGameScreen(BaseScreen):
     pass
 
@@ -155,7 +162,6 @@ class KomodoHubApp(App):
         self.sm.add_widget(LoginScreen(name="login"))
         self.sm.add_widget(RegisterScreen(name="register"))
         self.sm.add_widget(HomeScreen(name="home"))
-        self.sm.add_widget(OrganisationsScreen(name="organisations"))
         self.sm.add_widget(ReportScreen(name="report"))
         self.sm.add_widget(LibraryScreen(name="library"))
         self.sm.add_widget(MessagesScreen(name="messages"))
@@ -164,6 +170,10 @@ class KomodoHubApp(App):
         self.sm.add_widget(ClassContentScreen(name="school_content"))
         self.sm.add_widget(SchoolAssignmentsScreen(name="school_assignments"))
         self.sm.add_widget(SchoolGameScreen(name="school_game"))
+
+        self.sm.add_widget(OrganisationsScreen(name='organisations'))
+        self.sm.add_widget(CommunityPostsScreen(name='community_posts'))
+        self.sm.add_widget(CommunityCreatePostScreen(name='community_create_post'))
 
         self.sm.add_widget(AccountPage(name="account_page"))
 
