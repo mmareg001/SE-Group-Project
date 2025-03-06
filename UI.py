@@ -25,10 +25,9 @@ for file in os.listdir("UI_Menus"):
             Builder.load_string(f.read())
 
 
-
-
 class BaseScreen(Screen):
 
+    # Button Classes to make sure the buttons work correctly if the user is logged in or not
     class HomeButton(Button):
         def on_release(self):
             app = App.get_running_app()
@@ -50,13 +49,11 @@ class BaseScreen(Screen):
 
     class ProfilePic(ButtonBehavior, Image):
         def on_release(self):
-            """ Navigate based on account type when clicked. """
-            print("ProfilePic clicked!")  # Debugging print
             app = App.get_running_app()
             if app.account_type:
-                app.root.current = 'account_page'
+                komodoHubApp.sm.current = 'account_page'
             else:
-                app.root.current = 'login'
+                komodoHubApp.sm.current = 'login'
                 
 
 class LoginScreen(BaseScreen):
@@ -146,19 +143,30 @@ class HomeScreen(BaseScreen):
     pass
 
 class OrganisationsScreen(BaseScreen):
+    """
+    Screen to display a list of organisations.
+    The organisations are retrieved from the database and displayed as buttons.
+    When a button is clicked, the user is redirected to the community posts screen for that organisation.
+    """
     def on_enter(self):
+        # Clear the organisation layout before adding new buttons
         org_layout = self.ids.org_layout
-        org_layout.clear_widgets()  # Clear previous buttons
+        org_layout.clear_widgets()
+
+        # Retrieve the list of organisations from the database
         with sqlite3.connect(DB_NAME) as conn:
             cursor = conn.cursor()
-            cursor.execute("SELECT org_name FROM organisations")  # Adjust query to match your database structure
+            cursor.execute("SELECT org_name FROM organisations")
             organisations = cursor.fetchall()
+
+            # Create a button for each organisation and bind the on_release event
             for org in organisations:
                 org_name = org[0]
                 btn = Button(text=org_name, size_hint_y=None, height=40)
                 btn.bind(on_release=lambda btn: self.on_release(btn.text))
                 org_layout.add_widget(btn)
 
+    # Redirect to the community posts screen for the selected organisation
     def on_release(self, org_name):
         app = App.get_running_app()
         app.current_org = org_name
