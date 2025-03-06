@@ -1,21 +1,35 @@
-<CommunityPostsScreen@BaseScreen>:
-    name: 'community_posts'
-    BoxLayout:
-        orientation: 'vertical'
-        size_hint: 0.9, 0.8
-        pos_hint: {'center_x': 0.5, 'center_y': 0.5}
-        spacing: 20
+<BaseScreen>:
+    FloatLayout:
+        # Circular Profile Picture Placeholder
+        Image:
+            source: ''
+            size_hint: None, None
+            size: 50, 50
+            pos_hint: {'right': 0.95, 'top': 0.95}
+            canvas.before:
+                Color:
+                    rgba: 1, 1, 1, 1
+                Ellipse:
+                    pos: self.pos
+                    size: self.size
 
-        Label:
-            id: community_title
-            text: 'Community Posts'
-            font_size: 24
-            bold: True
+        # Bottom navigation bar
+        BoxLayout:
+            size_hint_y: None
+            height: '50dp'
+            pos_hint: {'x': 0, 'y': 0}
+            HomeButton:
+                text: 'Home'
+            Button:
+                text: 'Organisations'
+                on_release: app.root.current = 'organisations'
+            Button:
+                text: 'Report'
+                on_release: app.root.current = 'report'
+            Button:
+                text: 'Libraries'
+                on_release: app.root.current = 'library'
+            Button:
+                text: 'Messages'
+                on_release: app.root.current = 'messages'
 
-        ScrollView:
-            BoxLayout:
-                id: posts_container
-                orientation: 'vertical'
-                size_hint_y: None
-                height: self.minimum_height
-                spacing: 10

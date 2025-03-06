@@ -1,3 +1,4 @@
+from keyboard import on_release
 from kivy.app import App
 from kivy.uix.screenmanager import ScreenManager, Screen
 from kivy.uix.boxlayout import BoxLayout
@@ -120,7 +121,31 @@ class HomeScreen(BaseScreen):
     pass
 
 class OrganisationsScreen(BaseScreen):
-    pass
+    def on_enter(self):
+        """
+        Populate the organisations screen with buttons for each organization in the database.
+        This method is called when the user navigates to the organisations screen.
+        """
+        # Clear previous buttons
+        org_layout = self.ids.org_layout
+
+        # Fetch organizations from the database
+        with sqlite3.connect(DB_NAME) as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT org_name,org_type FROM organisations ")  # Adjust query to match your database structure
+            organisations = cursor.fetchall()
+
+            # Create buttons for each organization
+            for org in organisations:
+                org_name = org[0]  # Assuming org_name is the first column in the result
+                btn = Button(text=org_name)
+                btn.bind(on_release=lambda btn: self.on_release(btn.text))
+                org_layout.add_widget(btn)
+
+    def on_release(self, org_name):
+        app = App.get_running_app()
+        app.current_org = org_name
+        komodoHubApp.sm.current = 'community_posts'
 
 class ReportScreen(BaseScreen):
     pass
@@ -157,6 +182,7 @@ class KomodoHubApp(App):
     def build(self):
         self.sm = ScreenManager()
         self.account_type = None
+        self.current_org = None
 
 
         self.sm.add_widget(LoginScreen(name="login"))
