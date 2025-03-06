@@ -1,4 +1,5 @@
 from kivy.app import App
+from kivy.uix.behaviors import ButtonBehavior
 from kivy.uix.screenmanager import ScreenManager, Screen
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.button import Button
@@ -12,6 +13,7 @@ import os
 import sqlite3
 import Encryption
 import Account_Register
+from kivy.graphics import Ellipse, Color, StencilPush, StencilUse, StencilUnUse, StencilPop
 
 DB_NAME = "project_database.db"
 
@@ -22,19 +24,39 @@ for file in os.listdir("UI_Menus"):
             Builder.load_string(f.read())
 
 
-class HomeButton(Button):
-    def on_release(self):
-        app = App.get_running_app()
-        if app.account_type:
-            if app.account_type == 'school':
-                komodoHubApp.sm.current = 'school'
-            else:
-                komodoHubApp.sm.current = 'home'
-        else:
-            komodoHubApp.sm.current = 'login'
+
 
 class BaseScreen(Screen):
-    pass
+
+    class HomeButton(Button):
+        def on_release(self):
+            app = App.get_running_app()
+            if app.account_type:
+                if app.account_type == 'school':
+                    komodoHubApp.sm.current = 'school'
+                else:
+                    komodoHubApp.sm.current = 'home'
+            else:
+                komodoHubApp.sm.current = 'login'
+
+    class MessageButton(Button):
+        def on_release(self):
+            app = App.get_running_app()
+            if app.account_type:
+                komodoHubApp.sm.current = 'messages'
+            else:
+                komodoHubApp.sm.current = 'login'
+
+    class ProfilePic(ButtonBehavior, Image):
+        def on_release(self):
+            """ Navigate based on account type when clicked. """
+            print("ProfilePic clicked!")  # Debugging print
+            app = App.get_running_app()
+            if app.account_type:
+                app.root.current = 'account_page'
+            else:
+                app.root.current = 'login'
+                
 
 class LoginScreen(BaseScreen):
     def validate_login(self):
@@ -61,6 +83,9 @@ class LoginScreen(BaseScreen):
 
                 if decrypted_password == password:
                     app = App.get_running_app()
+                    user_profile_pic = 'Assets/ProfilePictures/Profile1.jpg'
+                    profile_widget = app.root.get_screen('home').ids.profile_pic
+                    profile_widget.set_profile_picture(user_profile_pic)
                     app.account_type = org_type
                     if org_type == 'school':
                         komodoHubApp.sm.current = 'school'

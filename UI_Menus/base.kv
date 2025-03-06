@@ -1,17 +1,13 @@
 <BaseScreen>:
     FloatLayout:
         # Circular Profile Picture Placeholder
-        Image:
-            source: ''
+        ProfilePic:
+            id:profile_pic
+            source: 'Assets/ProfilePictures/Placeholder.png'
             size_hint: None, None
-            size: 50, 50
+            size: 75, 75
             pos_hint: {'right': 0.95, 'top': 0.95}
-            canvas.before:
-                Color:
-                    rgba: 1, 1, 1, 1
-                Ellipse:
-                    pos: self.pos
-                    size: self.size
+
 
         # Bottom navigation bar
         BoxLayout:
@@ -29,7 +25,7 @@
             Button:
                 text: 'Libraries'
                 on_release: app.root.current = 'library'
-            Button:
+            MessageButton:
                 text: 'Messages'
                 on_release: app.root.current = 'messages'
 
