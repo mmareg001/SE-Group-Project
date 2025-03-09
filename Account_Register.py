@@ -56,4 +56,3 @@ def register(code, username, password):
 #    for row in cursor.fetchall():
 #        for col in row:
 #            print(col)
-

@@ -1,4 +1,6 @@
+from keyboard import on_release
 from kivy.app import App
+from kivy.uix.behaviors import ButtonBehavior
 from kivy.uix.screenmanager import ScreenManager, Screen
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.boxlayout import BoxLayout
@@ -13,6 +15,7 @@ import os
 import sqlite3
 import Encryption
 import Account_Register
+from kivy.graphics import Ellipse, Color, StencilPush, StencilUse, StencilUnUse, StencilPop
 
 DB_NAME = "project_database.db"
 
@@ -23,19 +26,36 @@ for file in os.listdir("UI_Menus"):
             Builder.load_string(f.read())
 
 
-class HomeButton(Button):
-    def on_release(self):
-        app = App.get_running_app()
-        if app.account_type:
-            if app.account_type == 'school':
-                komodoHubApp.sm.current = 'school'
-            else:
-                komodoHubApp.sm.current = 'home'
-        else:
-            komodoHubApp.sm.current = 'login'
-
 class BaseScreen(Screen):
-    pass
+
+    # Button Classes to make sure the buttons work correctly if the user is logged in or not
+    class HomeButton(Button):
+        def on_release(self):
+            app = App.get_running_app()
+            if app.account_type:
+                if app.account_type == 'school':
+                    komodoHubApp.sm.current = 'school'
+                else:
+                    komodoHubApp.sm.current = 'home'
+            else:
+                komodoHubApp.sm.current = 'login'
+
+    class MessageButton(Button):
+        def on_release(self):
+            app = App.get_running_app()
+            if app.account_type:
+                komodoHubApp.sm.current = 'messages'
+            else:
+                komodoHubApp.sm.current = 'login'
+
+    class ProfilePic(ButtonBehavior, Image):
+        def on_release(self):
+            app = App.get_running_app()
+            if app.account_type:
+                komodoHubApp.sm.current = 'account_page'
+            else:
+                komodoHubApp.sm.current = 'login'
+                
 
 class LoginScreen(BaseScreen):
     def validate_login(self):
@@ -63,6 +83,7 @@ class LoginScreen(BaseScreen):
                 if decrypted_password == password:
                     app = App.get_running_app()
                     app.account_type = org_type
+                    app.current_user = username
                     if org_type == 'school':
                         komodoHubApp.sm.current = 'school'
                     else:
@@ -121,7 +142,34 @@ class HomeScreen(BaseScreen):
     pass
 
 class OrganisationsScreen(BaseScreen):
-    pass
+    """
+    Screen to display a list of organisations.
+    The organisations are retrieved from the database and displayed as buttons.
+    When a button is clicked, the user is redirected to the community posts screen for that organisation.
+    """
+    def on_enter(self):
+        # Clear the organisation layout before adding new buttons
+        org_layout = self.ids.org_layout
+        org_layout.clear_widgets()
+
+        # Retrieve the list of organisations from the database
+        with sqlite3.connect(DB_NAME) as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT org_name FROM organisations")
+            organisations = cursor.fetchall()
+
+            # Create a button for each organisation and bind the on_release event
+            for org in organisations:
+                org_name = org[0]
+                btn = Button(text=org_name, size_hint_y=None, height=40)
+                btn.bind(on_release=lambda btn: self.on_release(btn.text))
+                org_layout.add_widget(btn)
+
+    # Redirect to the community posts screen for the selected organisation
+    def on_release(self, org_name):
+        app = App.get_running_app()
+        app.current_org = org_name
+        komodoHubApp.sm.current = 'community_posts'
 
 class ReportScreen(BaseScreen):
     pass
@@ -155,6 +203,13 @@ class ClassContentScreen(BaseScreen):
 class SchoolAssignmentsScreen(BaseScreen):
     pass
 
+class CommunityPostsScreen(BaseScreen):
+    pass
+
+class CommunityCreatePostScreen(BaseScreen):
+    pass
+
+
 class SchoolGameScreen(BaseScreen):
     pass
 
@@ -165,12 +220,13 @@ class KomodoHubApp(App):
     def build(self):
         self.sm = ScreenManager()
         self.account_type = None
+        self.current_org = None
+        self.current_user = None
 
 
         self.sm.add_widget(LoginScreen(name="login"))
         self.sm.add_widget(RegisterScreen(name="register"))
         self.sm.add_widget(HomeScreen(name="home"))
-        self.sm.add_widget(OrganisationsScreen(name="organisations"))
         self.sm.add_widget(ReportScreen(name="report"))
         self.sm.add_widget(LibraryScreen(name="library"))
         self.sm.add_widget(MessagesScreen(name="messages"))
@@ -179,6 +235,10 @@ class KomodoHubApp(App):
         self.sm.add_widget(ClassContentScreen(name="school_content"))
         self.sm.add_widget(SchoolAssignmentsScreen(name="school_assignments"))
         self.sm.add_widget(SchoolGameScreen(name="school_game"))
+
+        self.sm.add_widget(OrganisationsScreen(name='organisations'))
+        self.sm.add_widget(CommunityPostsScreen(name='community_posts'))
+        self.sm.add_widget(CommunityCreatePostScreen(name='community_create_post'))
 
         self.sm.add_widget(AccountPage(name="account_page"))
 

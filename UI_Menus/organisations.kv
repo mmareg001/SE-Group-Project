@@ -1,4 +1,21 @@
-<OrganisationScreen@BaseScreen>:
-    Label:
-        text: "Organisations Screen"
-        pos_hint: {'center_x': 0.5, 'center_y': 0.6}
+<OrganisationsScreen@BaseScreen>:
+    FloatLayout:
+        # Title for the screen
+        Label:
+            text: 'List of Communities'
+            font_size: 20
+            size_hint_y: None
+            height: 40
+            pos_hint: {'center_x': 0.5, 'top': 0.85}  # Center the title at the top
+
+        ScrollView:
+            size_hint: (0.8, 0.5)  # Set width to 80% of the screen and height to 50%
+            pos_hint: {'center_x': 0.5, 'center_y': 0.5}  # Center ScrollView in the middle
+
+            BoxLayout:
+                id: org_layout  # This will hold the buttons
+                orientation: 'vertical'
+                size_hint_y: None
+                height: self.minimum_height  # Ensure the height adjusts to its contents
+                spacing: 20  # Add some spacing between buttons
+                padding: 5  # Add padding around the BoxLayout
