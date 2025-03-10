@@ -1,6 +1,4 @@
-from keyboard import on_release
 from kivy.app import App
-from kivy.uix.behaviors import ButtonBehavior
 from kivy.uix.screenmanager import ScreenManager, Screen
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.boxlayout import BoxLayout
@@ -10,14 +8,17 @@ from kivy.uix.image import Image
 from kivy.uix.widget import Widget
 from kivy.uix.floatlayout import FloatLayout
 from kivy.lang import Builder
-from re import S
+from kivy.uix.behaviors import ButtonBehavior
+from kivy.graphics import Color, RoundedRectangle
+from kivy.properties import StringProperty, ListProperty
+from kivy.metrics import dp
+from kivy.clock import Clock
+from datetime import datetime
 import os
 import sqlite3
 import Encryption
 import Account_Register
-from kivy.graphics import Ellipse, Color, StencilPush, StencilUse, StencilUnUse, StencilPop
-
-DB_NAME = "project_database.db"
+import database
 
 # Load all .kv files from the UI_Menus directory
 for file in os.listdir("UI_Menus"):
@@ -44,7 +45,7 @@ class BaseScreen(Screen):
         def on_release(self):
             app = App.get_running_app()
             if app.account_type:
-                komodoHubApp.sm.current = 'messages'
+                komodoHubApp.sm.current = 'contacts'
             else:
                 komodoHubApp.sm.current = 'login'
 
@@ -69,29 +70,25 @@ class LoginScreen(BaseScreen):
         password = self.ids.password.text
 
         # Check if the username and password match a record in the database
-        with sqlite3.connect(DB_NAME) as conn:
-            cursor = conn.cursor()
-            cursor.execute("SELECT password,encrypted_aes,rsa_key,org_type FROM user_info WHERE username = ?", (username,))
-            result = cursor.fetchone()
+        result = database.get_user_info(username)
+        # If a match for the username is found, check if the password is correct
+        if result:
+            stored_password, encrypted_aes, rsa_key, org_type = result
+            encryptor = Encryption.HybridEncryptor(encrypted_aes, rsa_key)
+            decrypted_password = encryptor.decrypt_aes(stored_password)
 
-            # If a match for the username is found, check if the password is correct
-            if result:
-                stored_password, encrypted_aes, rsa_key, org_type = result
-                encryptor = Encryption.HybridEncryptor(encrypted_aes, rsa_key)
-                decrypted_password = encryptor.decrypt_aes(stored_password)
-
-                if decrypted_password == password:
-                    app = App.get_running_app()
-                    app.account_type = org_type
-                    app.current_user = username
-                    if org_type == 'school':
-                        komodoHubApp.sm.current = 'school'
-                    else:
-                        komodoHubApp.sm.current = 'home'
+            if decrypted_password == password:
+                app = App.get_running_app()
+                app.account_type = org_type
+                app.current_user = username
+                if org_type == 'school':
+                    komodoHubApp.sm.current = 'school'
                 else:
-                    self.ids.login_message.text = "Incorrect password!"
+                    komodoHubApp.sm.current = 'home'
             else:
-                self.ids.login_message.text = "User not found!"
+                self.ids.login_message.text = "Incorrect password!"
+        else:
+            self.ids.login_message.text = "User not found!"
 
 class RegisterScreen(BaseScreen):
     def validate_register(self):
@@ -153,17 +150,14 @@ class OrganisationsScreen(BaseScreen):
         org_layout.clear_widgets()
 
         # Retrieve the list of organisations from the database
-        with sqlite3.connect(DB_NAME) as conn:
-            cursor = conn.cursor()
-            cursor.execute("SELECT org_name FROM organisations")
-            organisations = cursor.fetchall()
+        organisations = database.get_organisations()
 
-            # Create a button for each organisation and bind the on_release event
-            for org in organisations:
-                org_name = org[0]
-                btn = Button(text=org_name, size_hint_y=None, height=40)
-                btn.bind(on_release=lambda btn: self.on_release(btn.text))
-                org_layout.add_widget(btn)
+        # Create a button for each organisation and bind the on_release event
+        for org in organisations:
+            org_name = org[0]
+            btn = Button(text=org_name, size_hint_y=None, height=40)
+            btn.bind(on_release=lambda btn: self.on_release(btn.text))
+            org_layout.add_widget(btn)
 
     # Redirect to the community posts screen for the selected organisation
     def on_release(self, org_name):
@@ -176,22 +170,6 @@ class ReportScreen(BaseScreen):
 
 class LibraryScreen(BaseScreen):
     pass
-
-class MessagesScreen(BaseScreen):
-    def send_message(self):
-        message_input = self.ids.message_input
-        messages_layout = self.ids.messages_layout
-
-        message = message_input.text.strip()
-        if message:
-            label = Label(
-                text=message,
-                size_hint_y=None,
-                height=40
-            )
-            messages_layout.add_widget(label)
-            message_input.text = ''  # Clear input after sending
-
 
 
 class SchoolScreen(BaseScreen):
@@ -216,6 +194,155 @@ class SchoolGameScreen(BaseScreen):
 class AccountPage(BaseScreen):
     pass
 
+class MessageScreen(BaseScreen):
+    """
+    Screen to display messages between two users.
+    The messages are retrieved from the database and displayed as labels.
+    """
+    def on_enter(self):
+        # When the screen is entered, display the messages
+        self.display_messages()
+
+    def display_messages(self):
+        # Clear the messages box before adding new messages
+        app = App.get_running_app()
+        messages_box = self.ids.messages_box
+        messages_box.clear_widgets()
+
+        # Retrieve the messages from the database
+        messages = database.get_messages(app.current_user, app.current_contact)
+
+        # Create a label for each message
+        for message in messages:
+            sender, receiver, content, time, encrypted_aes = message
+
+            # Decrypt the message
+            rsa_key = database.get_user_info(receiver)[2]
+            encryptor = Encryption.HybridEncryptor(encrypted_aes, rsa_key)
+            decrypted_content = encryptor.decrypt_aes(content)
+
+            # Combine time, sender, and message content into a single Label using markup
+            message_text = (
+                f"[size=16][b]{sender}[/b][/size] [size=12]{time}[/size]\n"  # Bold username and smaller time
+                f"{decrypted_content}"  # Message content
+            )
+
+            # Create a Label for the message
+            # Allow text to wrap and markup which allows for bold and size manipulation
+            message_label = Label(
+                text=message_text,
+                size_hint_y=None,
+                height=dp(60),
+                halign='left',
+                valign='top',
+                font_size='14sp',
+                text_size=(self.width * 0.8, None),
+                padding=[dp(10), dp(5)],
+                markup=True
+            )
+
+            # Adjust alignment and text color based on the sender
+            if sender == app.current_user:
+                # Align to the right for the current user
+                message_label.halign = 'right'
+                message_label.color = (0, 0.5, 0, 1)  # Dark green for current user
+            else:
+                # Align to the left for the contact
+                message_label.halign = 'left'
+                message_label.color = (0.8, 0.8, 0.8, 1)  # Light gray for contact
+
+            # Add the message label to the messages_box
+            messages_box.add_widget(message_label)
+
+        # Scroll to the bottom of the messages box
+        self.ids.messages_layout.scroll_to(messages_box.children[0])
+
+
+
+
+    def send_message(self):
+        """
+        Send a message to the current contact.
+        The message is encrypted using AES and RSA.
+        """
+        app = App.get_running_app()
+
+        # Get the message from the input field
+        message = self.ids.message_input.text.strip()
+        # Clear the input field
+        self.ids.message_input.text = ''
+
+        # Check if the message is not empty
+        if message:
+            # Encrypt the message
+            rsa_key = database.execute_query("SELECT rsa_key FROM user_info WHERE username = ?", (app.current_contact,), fetch_one=True)
+            encryptor = Encryption.HybridEncryptor(None, rsa_key[0])
+            encrypted_message, encrypted_aes, rsa_key = encryptor.encrypt_aes(message)
+            # Insert the message into the database using the function from database.py
+            database.insert_message(app.current_user, app.current_contact, encrypted_message, encrypted_aes)
+
+            # Refresh the messages
+            self.display_messages()
+
+
+class ContactsScreen(BaseScreen):
+    """
+    Screen to display a list of contacts that the user has messaged.
+    The contacts are retrieved from the database and displayed as buttons.
+    Optionally, a new contact can be added.
+    """
+    def on_enter(self):
+        app = App.get_running_app()
+        contacts_layout = self.ids.contacts_layout
+        contacts_layout.clear_widgets()
+
+        # Retrieve the contacts from the database
+        contacts = database.get_contacts(app.current_user)
+
+        # Create a button for each contact
+        for contact in contacts:
+            contact_name = contact[0]
+            btn = Button(text=contact_name, size_hint_y=None, height=40)
+            btn.bind(on_release=lambda btn, name=contact_name: self.continue_messaging(name))
+            contacts_layout.add_widget(btn)
+
+    def continue_messaging(self, contact_name):
+        """
+        Change the current screen to the message screen for the selected contact.
+        """
+        app = App.get_running_app()
+        app.current_contact = contact_name
+        komodoHubApp.sm.current = 'messages'
+
+    def start_messaging(self):
+        """
+        Change the current screen to the message screen with a new contact.
+        Checks if the contact exists in the database.
+        Makes sure the contact is of the same type as the current user.
+        """
+        app = App.get_running_app()
+
+        # Get the new contact from the input field
+        new_contact = self.ids.new_user_input.text.strip()
+
+        # Clear the input field and error message
+        self.ids.new_user_input.text = ''
+        self.ids.user_error_message.text = ''
+
+        # Check if new contact is empty
+        if new_contact:
+            result = database.execute_query("SELECT username, org_type FROM user_info WHERE username = ?", (new_contact,), fetch_one=True)
+            # Check if the contact exists
+            if result:
+                # Check if the contact is of the same type as the current user
+                if app.account_type != result[1]:
+                    self.ids.user_error_message.text = 'You cannot message a ' + result[1] + ' account.'
+                else:
+                    app.current_contact = new_contact
+                    komodoHubApp.sm.current = 'messages'
+            else:
+                self.ids.user_error_message.text = 'User not found!'
+
 class KomodoHubApp(App):
     def build(self):
         self.sm = ScreenManager()
@@ -223,13 +350,11 @@ class KomodoHubApp(App):
         self.current_org = None
         self.current_user = None
 
-
         self.sm.add_widget(LoginScreen(name="login"))
         self.sm.add_widget(RegisterScreen(name="register"))
         self.sm.add_widget(HomeScreen(name="home"))
         self.sm.add_widget(ReportScreen(name="report"))
         self.sm.add_widget(LibraryScreen(name="library"))
-        self.sm.add_widget(MessagesScreen(name="messages"))
 
         self.sm.add_widget(SchoolScreen(name="school"))
         self.sm.add_widget(ClassContentScreen(name="school_content"))
@@ -241,6 +366,9 @@ class KomodoHubApp(App):
         self.sm.add_widget(CommunityCreatePostScreen(name='community_create_post'))
 
         self.sm.add_widget(AccountPage(name="account_page"))
+
+        self.sm.add_widget(ContactsScreen(name="contacts"))
+        self.sm.add_widget(MessageScreen(name="messages"))
 
         return self.sm
 
