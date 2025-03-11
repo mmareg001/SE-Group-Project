@@ -7,7 +7,8 @@ from kivy.uix.button import Button
 from kivy.uix.label import Label
 from kivy.uix.image import Image
 from kivy.uix.widget import Widget
-from kivy.uix.floatlayout import FloatLayout
+from kivy.uix.recycleview import RecycleView
+from kivy.properties import StringProperty
 from kivy.lang import Builder
 from re import S
 import os
@@ -46,6 +47,24 @@ class BaseScreen(Screen):
                 komodoHubApp.sm.current = 'messages'
             else:
                 komodoHubApp.sm.current = 'login'
+class Posts(RecycleView):
+    """
+    The recycleview that displays the posts that users make in the school content and home page
+    """
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.data = [{"username": "user " + str(x), "message": "message" + str(x)}for x in range(10)]
+
+class Post(BoxLayout):
+    """
+    The standard structure for posts uses stringproperties to have the user change the text
+    """
+    username = StringProperty()
+    profilePicture = StringProperty()
+    message = StringProperty()
+
+class BaseScreen(Screen):
+    pass
 
     class ProfilePic(ButtonBehavior, Image):
         def on_release(self):

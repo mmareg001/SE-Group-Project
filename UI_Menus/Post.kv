@@ -1,0 +1,22 @@
+<Post>:
+    canvas.before:
+        Color:
+            rgba: 0.2, 0.2, 0.2, 1
+        Rectangle:
+            pos: self.pos
+            size: self.size
+    orientation: 'vertical'
+    Image:
+        source: root.profilePicture
+        size_hint: None, None
+        size: 50, 50
+        canvas.before:
+            Color:
+                rgba: 1, 1, 1, 1
+            Ellipse:
+                pos: self.pos
+                size: self.size
+    Label:
+        text: root.username
+    Label:
+        text: root.message
