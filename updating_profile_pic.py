@@ -3,7 +3,6 @@
 #to be added to the UI.py file
 
 PROFILE_PIC_PATH = "Assets/ProfilePicture.png"
-#to be added to the login screen
     self.profile_image = Image(size_hint=(None, None), width=400, height=400)
     self.layout.add_widget(self.profile_image)
 

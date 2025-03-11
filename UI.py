@@ -58,11 +58,6 @@ class LoginScreen(BaseScreen):
             cursor.execute("SELECT password,encrypted_aes,rsa_key,org_type FROM user_info WHERE username = ?", (username,))
             result = cursor.fetchone()
 
-        #if username exists, change the profile picture
-            if result:
-                if os.path.exists(PROFILE_PIC_PATH):
-                    self.profile_image.source = PROFILE_PIC_PATH
-
             # If a match for the username is found, check if the password is correct
             if result:
                 stored_password, encrypted_aes, rsa_key, org_type = result
@@ -81,6 +76,10 @@ class LoginScreen(BaseScreen):
             else:
                 self.ids.login_message.text = "User not found!"
 
+#if username exists, change the profile picture
+            if result:
+                if os.path.exists(PROFILE_PIC_PATH):
+                    self.profile_image.source = PROFILE_PIC_PATH
 class RegisterScreen(BaseScreen):
     def validate_register(self):
         """
