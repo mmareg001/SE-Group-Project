@@ -427,7 +427,6 @@ class KomodoHubApp(App):
         self.sm.add_widget(OrganisationsScreen(name="organisations"))
         self.sm.add_widget(ReportScreen(name="report"))
         self.sm.add_widget(LibraryScreen(name="library"))
-        self.sm.add_widget(MessagesScreen(name="messages"))
 
         self.sm.add_widget(SchoolScreen(name="school"))
         self.sm.add_widget(ClassContentScreen(name="school_content"))
