@@ -8,7 +8,6 @@
             pos_hint: {'top': 0.92, 'right': 0.65}
             hint_text: 'Enter username to message'
             multiline: False
-            disabled: app.account_type != 'community'
 
         Button:
             text: 'New Contact'
@@ -28,7 +27,7 @@
         ScrollView:
             id: contacts_scroll
             size_hint: 1, 0.6
-            pos_hint: {'top': 0.79, 'x': 0}
+            pos_hint: {'top': 0.75, 'x': 0}
             BoxLayout:
                 id: contacts_layout
                 orientation: 'vertical'
