@@ -7,6 +7,8 @@ from kivy.uix.label import Label
 from kivy.uix.image import Image
 from kivy.uix.widget import Widget
 from kivy.uix.floatlayout import FloatLayout
+from kivy.uix.popup import Popup
+from kivy.uix.filechooser import FileChooserListView
 from kivy.lang import Builder
 from re import S
 import os
@@ -124,7 +126,22 @@ class OrganisationsScreen(BaseScreen):
     pass
 
 class ReportScreen(BaseScreen):
-    pass
+    def build(self):
+        return super().build()
+
+    def open_popup(self):
+        # FileChooser in Popup
+        file_chooser = FileChooserListView()
+        popup_layout = BoxLayout(orientation="vertical")
+        popup_layout.add_widget(file_chooser)
+        
+        close_button = Button(text="Close", size_hint_y=0.1)
+        close_button.bind(on_release=lambda x: self.popup.dismiss())
+        popup_layout.add_widget(close_button)
+        
+        self.popup = Popup(title="Upload File", content=popup_layout, size_hint=(0.9, 0.9))
+        self.popup.open()
+
 
 class LibraryScreen(BaseScreen):
     pass
