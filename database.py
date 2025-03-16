@@ -59,3 +59,4 @@ def insert_message(sender, receiver, content, encrypted_aes):
              "encrypted_aes) VALUES (?, ?, ?, ?, ?)")
     params = (sender, receiver, content, datetime.now().strftime("%Y-%m-%d %H:%M:%S"), encrypted_aes)
     execute_query(query, params)
+

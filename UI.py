@@ -169,6 +169,28 @@ class ReportScreen(BaseScreen):
     pass
 
 class LibraryScreen(BaseScreen):
+    def on_enter(self):
+        # Clear the organisation layout before adding new buttons
+        org_layout = self.ids.org_layout
+        org_layout.clear_widgets()
+
+        # Retrieve the list of organisations from the database
+        organisations = database.get_organisations()
+
+        # Create a button for each organisation and bind the on_release event
+        for org in organisations:
+            org_name = org[0]
+            btn = Button(text=org_name, size_hint_y=None, height=40)
+            btn.bind(on_release=lambda btn: self.on_release(btn.text))
+            org_layout.add_widget(btn)
+
+    # Redirect to the community posts screen for the selected organisation
+    def on_release(self, org_name):
+        app = App.get_running_app()
+        app.current_org = org_name
+        komodoHubApp.sm.current = 'library_posts'
+
+class LibraryPostsScreen(BaseScreen):
 
     def selectButtons(self):
         sorted_articles = {}
@@ -426,7 +448,9 @@ class KomodoHubApp(App):
         self.sm.add_widget(HomeScreen(name="home"))
         self.sm.add_widget(OrganisationsScreen(name="organisations"))
         self.sm.add_widget(ReportScreen(name="report"))
+
         self.sm.add_widget(LibraryScreen(name="library"))
+        self.sm.add_widget(LibraryPostsScreen(name="library_posts"))
 
         self.sm.add_widget(SchoolScreen(name="school"))
         self.sm.add_widget(ClassContentScreen(name="school_content"))
