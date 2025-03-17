@@ -4,14 +4,14 @@
         BoxLayout:
             orientation: 'vertical'
             size_hint: 0.8, None
-            height: self.minimum_height  # The height will adjust based on the content
-            pos_hint: {'center_x': 0.5, 'center_y': 0.5}  # Centering the form on the screen
+            height: self.minimum_height
+            pos_hint: {'center_x': 0.5, 'center_y': 0.5}
 
             Label:
                 text: 'Login Screen'
                 font_size: '24sp'
                 size_hint_y: None
-                height: '40dp'  # Adjusting height to fit the label
+                height: '40dp'
 
             TextInput:
                 id: username
@@ -46,5 +46,3 @@
                 height: '50dp'
                 on_release: app.root.current = 'register'
 
-        # Ensure the form doesn't overlap with other UI components (e.g., a bottom nav bar)
-        # For now, we'll leave space for potential bottom navigation bar adjustments.

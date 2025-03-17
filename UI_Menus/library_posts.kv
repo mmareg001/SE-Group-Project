@@ -1,9 +1,8 @@
 <LibraryPostsScreen@BaseScreen>:
     FloatLayout:
-        # ScrollView for posts (adjusting space to account for profile pic and bottom nav bar)
         ScrollView:
-            size_hint: 0.9, 0.7  # Adjusted to leave room for the profile picture and bottom nav bar
-            pos_hint: {'center_x': 0.5, 'top': 0.85}  # Start below the profile picture and above the bottom nav bar
+            size_hint: 0.9, 0.7
+            pos_hint: {'center_x': 0.5, 'top': 0.85}
             BoxLayout:
                 id: posts_layout
                 orientation: 'vertical'

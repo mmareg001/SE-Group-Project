@@ -33,8 +33,8 @@ class BaseScreen(Screen):
     class HomeButton(Button):
         def on_release(self):
             app = App.get_running_app()
-            if app.account_type:
-                if app.account_type == 'school':
+            if app.current_org_type:
+                if app.current_org_type == 'school':
                     komodoHubApp.sm.current = 'school'
                 else:
                     komodoHubApp.sm.current = 'home'
@@ -44,7 +44,7 @@ class BaseScreen(Screen):
     class MessageButton(Button):
         def on_release(self):
             app = App.get_running_app()
-            if app.account_type:
+            if app.current_org_type:
                 komodoHubApp.sm.current = 'contacts'
             else:
                 komodoHubApp.sm.current = 'login'
@@ -52,11 +52,11 @@ class BaseScreen(Screen):
     class ProfilePic(ButtonBehavior, Image):
         def on_release(self):
             app = App.get_running_app()
-            if app.account_type:
+            if app.current_org_type:
                 komodoHubApp.sm.current = 'account_page'
             else:
                 komodoHubApp.sm.current = 'login'
-                
+
 
 class LoginScreen(BaseScreen):
     def validate_login(self):
@@ -73,14 +73,15 @@ class LoginScreen(BaseScreen):
         result = database.get_user_info(username)
         # If a match for the username is found, check if the password is correct
         if result:
-            stored_password, encrypted_aes, rsa_key, org_type = result
+            stored_password, encrypted_aes, rsa_key, org_type, user_type = result
             encryptor = Encryption.HybridEncryptor(encrypted_aes, rsa_key)
             decrypted_password = encryptor.decrypt_aes(stored_password)
 
             if decrypted_password == password:
                 app = App.get_running_app()
-                app.account_type = org_type
+                app.current_org_type = org_type
                 app.current_user = username
+                app.current_user_type = user_type
                 if org_type == 'school':
                     komodoHubApp.sm.current = 'school'
                 else:
@@ -133,11 +134,6 @@ class RegisterScreen(BaseScreen):
         except Exception as e:
             self.ids.register_message.text = str(e)
 
-
-
-class HomeScreen(BaseScreen):
-    pass
-
 class OrganisationsScreen(BaseScreen):
     """
     Screen to display a list of organisations.
@@ -165,8 +161,7 @@ class OrganisationsScreen(BaseScreen):
         app.current_org = org_name
         komodoHubApp.sm.current = 'community_posts'
 
-class ReportScreen(BaseScreen):
-    pass
+
 
 class LibraryScreen(BaseScreen):
     def on_enter(self):
@@ -191,6 +186,11 @@ class LibraryScreen(BaseScreen):
         komodoHubApp.sm.current = 'library_posts'
 
 class LibraryPostsScreen(BaseScreen):
+    """
+    Screen to display a list of library posts.
+    The posts are retrieved from the database and displayed as widgets.
+    If an image is present, it is displayed in the widget.
+    """
     def on_enter(self):
         # Call the function to display library posts
         self.display_library_posts()
@@ -200,7 +200,6 @@ class LibraryPostsScreen(BaseScreen):
         posts_layout = self.ids.posts_layout
         posts_layout.clear_widgets()
 
-        # Get the posts from the database (e.g., select title, content, and image path)
         app = App.get_running_app()
         org_id = database.get_org_id(app.current_org)
         posts = database.get_library_posts(org_id)
@@ -235,50 +234,22 @@ class LibraryPostsScreen(BaseScreen):
             # Image handling
             image_widget = Image(
                 size_hint=(None, None),
-                size=(dp(150), dp(150)),  # Increased size for the image
+                size=(dp(150), dp(150)),
                 allow_stretch=True,
                 keep_ratio=True,
-                pos_hint={'center_x': 0.5}  # Centers the image horizontally
+                pos_hint={'center_x': 0.5}
             )
 
-            # Check if there's a valid image path
-            if post_image and os.path.exists(post_image):  # If the image exists at the given path
-                image_widget.source = post_image
-            else:
-                # Provide a default image if the image path is invalid
-                image_widget.source = "path_to_default_image/default_image.png"
-
-            # Add widgets to the post_box
             post_box.add_widget(title_label)
+
+            # Check if there's a valid image path
+            if post_image and os.path.exists(post_image):
+                image_widget.source = post_image
+                post_box.add_widget(image_widget)
+
             post_box.add_widget(content_label)
-            post_box.add_widget(image_widget)
 
-            # Add the post box to the main layout
             posts_layout.add_widget(post_box)
-
-
-
-class SchoolScreen(BaseScreen):
-    pass
-
-class ClassContentScreen(BaseScreen):
-    pass
-
-class SchoolAssignmentsScreen(BaseScreen):
-    pass
-
-class CommunityPostsScreen(BaseScreen):
-    pass
-
-class CommunityCreatePostScreen(BaseScreen):
-    pass
-
-
-class SchoolGameScreen(BaseScreen):
-    pass
-
-class AccountPage(BaseScreen):
-    pass
 
 class MessageScreen(BaseScreen):
     """
@@ -421,7 +392,7 @@ class ContactsScreen(BaseScreen):
             # Check if the contact exists
             if result:
                 # Check if the contact is of the same type as the current user
-                if app.account_type != result[1]:
+                if app.current_org_type != result[1]:
                     self.ids.user_error_message.text = 'You cannot message a ' + result[1] + ' account.'
                 else:
                     app.current_contact = new_contact
@@ -429,13 +400,50 @@ class ContactsScreen(BaseScreen):
             else:
                 self.ids.user_error_message.text = 'User not found!'
 
+class ReportScreen(BaseScreen):
+    pass
+
+class SchoolScreen(BaseScreen):
+    pass
+
+class ClassContentScreen(BaseScreen):
+    pass
+
+class SchoolAssignmentsScreen(BaseScreen):
+    pass
+
+class CommunityPostsScreen(BaseScreen):
+    pass
+
+class CommunityCreatePostScreen(BaseScreen):
+    pass
+
+
+class SchoolGameScreen(BaseScreen):
+    pass
+
+class AccountPage(BaseScreen):
+    pass
+
+class HomeScreen(BaseScreen):
+    pass
+
+"""
+Organisation management screen
+User management screen
+Content management screen
+Permissions management screen
+Dashboard screen
+School management screen
+"""
+
 class KomodoHubApp(App):
     def build(self):
         self.sm = ScreenManager()
-        self.account_type = None
+        self.current_org_type = None
         self.current_org = None
         self.current_user = None
-
+        self.user_type = None
         self.sm.add_widget(LoginScreen(name="login"))
         self.sm.add_widget(RegisterScreen(name="register"))
         self.sm.add_widget(HomeScreen(name="home"))
@@ -463,4 +471,3 @@ class KomodoHubApp(App):
 if __name__ == "__main__":
     komodoHubApp = KomodoHubApp()
     komodoHubApp.run()
-

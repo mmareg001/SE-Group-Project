@@ -21,7 +21,7 @@ def get_user_info(username):
     """
     Retrieves user information from the database.
     """
-    query = "SELECT password, encrypted_aes, rsa_key, org_type FROM user_info WHERE username = ?"
+    query = "SELECT password, encrypted_aes, rsa_key, org_type, user_type FROM user_info WHERE username = ?"
     return execute_query(query, (username,), fetch_one=True)
 
 def get_organisations():
