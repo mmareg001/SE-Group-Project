@@ -60,3 +60,21 @@ def insert_message(sender, receiver, content, encrypted_aes):
     params = (sender, receiver, content, datetime.now().strftime("%Y-%m-%d %H:%M:%S"), encrypted_aes)
     execute_query(query, params)
 
+def get_libraries():
+    """
+    Retrieves all libraries from the database and returns them as a distinct list
+    """
+    query = "SELECT org_name FROM organisations WHERE org_id IN (SELECT DISTINCT library_org FROM libraries)"
+    return execute_query(query)
+
+
+def get_library_posts(library_name):
+    """
+    Retrieves all posts from a specific library from the database and returns them as a distinct list
+    """
+    query = "SELECT post_title, post_content, post_image FROM libraries WHERE library_org = ?"
+    return execute_query(query, (library_name))
+
+def get_org_id(org_name):
+    query = "SELECT org_id FROM organisations WHERE org_name = ?"
+    return execute_query(query, (org_name,), fetch_one=True)

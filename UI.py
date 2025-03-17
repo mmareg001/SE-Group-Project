@@ -175,10 +175,10 @@ class LibraryScreen(BaseScreen):
         org_layout.clear_widgets()
 
         # Retrieve the list of organisations from the database
-        organisations = database.get_organisations()
+        libraries = database.get_libraries()
 
         # Create a button for each organisation and bind the on_release event
-        for org in organisations:
+        for org in libraries:
             org_name = org[0]
             btn = Button(text=org_name, size_hint_y=None, height=40)
             btn.bind(on_release=lambda btn: self.on_release(btn.text))
@@ -191,77 +191,70 @@ class LibraryScreen(BaseScreen):
         komodoHubApp.sm.current = 'library_posts'
 
 class LibraryPostsScreen(BaseScreen):
+    def on_enter(self):
+        # Call the function to display library posts
+        self.display_library_posts()
 
-    def selectButtons(self):
-        sorted_articles = {}
+    def display_library_posts(self):
+        # Retrieve the layout where posts will be displayed
+        posts_layout = self.ids.posts_layout
+        posts_layout.clear_widgets()
 
-        #Added category into database
-        #Minor changes added added above commented and bracketed. Used for ease of use during filter.
-
-        # Get stuff from library
-        with sqlite3.connect(DB_NAME) as conn:
-            cursor = conn.cursor()
-            cursor.execute("SELECT library_ID, library_category, library_title, library_Content, library_org FROM libraries")
-            result = cursor.fetchall()
-
+        # Get the posts from the database (e.g., select title, content, and image path)
         app = App.get_running_app()
+        org_id = database.get_org_id(app.current_org)
+        posts = database.get_library_posts(org_id)
 
-        # Filter articles by user account_class
-        filtered = []
-        for row in result:
-            library_id, library_category, library_title, library_content, library_org = row
-            if library_org == app.account_class:
-                filtered.append(row)
+        # Loop through the posts and create widgets to display them
+        for post in posts:
+            post_title, post_content, post_image = post
 
-        # Sort articles into each category
-        for row in filtered:
-            library_id, library_category, library_title, library_content, library_org = row
+            # Create a BoxLayout for each post to contain the title, content, and image
+            post_box = BoxLayout(orientation='vertical', size_hint_y=None, height=dp(250))  # Increased height
 
-            if library_category not in sorted_articles:
-                sorted_articles[library_category] = []
+            # Title label
+            title_label = Label(
+                text=post_title,
+                size_hint_y=None,
+                height=dp(40),
+                font_size='18sp',
+                bold=True
+            )
 
-            sorted_articles[library_category].append({ # Sort into dictonary [I think i made it way back with intention of doing all in this fun, can be simplified?]
-                'library_id': library_id,
-                'library_title': library_title,
-                'library_content': library_content
-            })
+            # Content label
+            content_label = Label(
+                text=post_content,
+                size_hint_y=None,
+                height=dp(80),
+                font_size='14sp',
+                text_size=(self.width * 0.8, None),
+                halign='left',
+                valign='top'
+            )
 
-        # Dropdown category buttons
-        if not filtered: # Checks if user have articles if send error message display at kv file
-            self.ids.err_message.text = "No articles found for your account class."
-        else:
-            for library_category in sorted_articles: # Creates button for dropdown (Only the categories)
-                dropBtn = Button(text=library_category,
-                                size_hint_y= None,
-                                height= '50dp',
-                                color= (1, 0, 0, 1)
-                                )
+            # Image handling
+            image_widget = Image(
+                size_hint=(None, None),
+                size=(dp(150), dp(150)),  # Increased size for the image
+                allow_stretch=True,
+                keep_ratio=True,
+                pos_hint={'center_x': 0.5}  # Centers the image horizontally
+            )
 
-            dropBtn.bind(on_press=self.dropBtnFun)
-            self.ids.library_btn.add_widget(dropBtn)
+            # Check if there's a valid image path
+            if post_image and os.path.exists(post_image):  # If the image exists at the given path
+                image_widget.source = post_image
+            else:
+                # Provide a default image if the image path is invalid
+                image_widget.source = "path_to_default_image/default_image.png"
 
-    def dropBtn(self,instance): # FUnction to create the dropdown when above btn clicked
-        dropdown = DropDown()
-        app = App.get_running_app()
-        for i, category in enumerate(app.library_category): #Loops through library data table to find the matching category
-            if instance.text == category:
-                for title in app.library_title[i]: # Loops through and creates dropdown button of titles based on filtered titles (above)
-                    btn = Button(text=title,
-                                 size_hint_y=None,
-                                 height=44)
-                    btn.bind(on_release=lambda btn: self.articleBtnFun(btn))
-                    dropdown .add_widget(btn)
+            # Add widgets to the post_box
+            post_box.add_widget(title_label)
+            post_box.add_widget(content_label)
+            post_box.add_widget(image_widget)
 
-        dropdown.open(instance)
-
-    def articleBtnFun(self, instance): #Recreates page into article
-        self.ids.library_btn.remove_widget(instance) # Clears buttons
-        self.ids.library_bth.remove_widget(self.ids.err_message) #Clears err meassage
-
-        app = App.get_running_app() #Get article to print correct article
-        for i, title in enumerate(app.library_title):
-            if instance.text == title:
-                self.ids.article.text = app.library_content[i]
+            # Add the post box to the main layout
+            posts_layout.add_widget(post_box)
 
 
 
@@ -446,7 +439,6 @@ class KomodoHubApp(App):
         self.sm.add_widget(LoginScreen(name="login"))
         self.sm.add_widget(RegisterScreen(name="register"))
         self.sm.add_widget(HomeScreen(name="home"))
-        self.sm.add_widget(OrganisationsScreen(name="organisations"))
         self.sm.add_widget(ReportScreen(name="report"))
 
         self.sm.add_widget(LibraryScreen(name="library"))

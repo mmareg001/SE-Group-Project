@@ -2,18 +2,18 @@
     FloatLayout:
         # Circular Profile Picture Placeholder
         ProfilePic:
-            id:profile_pic
+            id: profile_pic
             source: 'Assets/ProfilePictures/Placeholder.png'
             size_hint: None, None
-            size: 75, 75
+            size: 75, 75  # Fixed size for profile picture (can be adjusted if needed)
             pos_hint: {'right': 0.95, 'top': 0.95}
-
 
         # Bottom navigation bar
         BoxLayout:
+            orientation: 'horizontal'
             size_hint_y: None
-            height: '50dp'
-            pos_hint: {'x': 0, 'y': 0}
+            height: '50dp'  # Fixed height for the bottom bar
+            pos_hint: {'x': 0, 'y': 0}  # Stays at the bottom of the screen
             HomeButton:
                 text: 'Home'
             Button:
@@ -27,4 +27,3 @@
                 on_release: app.root.current = 'library'
             MessageButton:
                 text: 'Messages'
-
