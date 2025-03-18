@@ -2,15 +2,13 @@
 #using placeholder and profile pic
 #to be added to the UI.py file
 
+#to go under class LoginScreen(BaseScreen) in the UI.py file
 PROFILE_PIC_PATH = "Assets/ProfilePicture.png"
     self.profile_image = Image(size_hint=(None, None), width=400, height=400)
     self.layout.add_widget(self.profile_image)
 
-"""if self.check_credentials(username, password):
-    if os.path.exists(PROFILE_PIC_PATH):  # Ensure file exists
-        self.profile_image.source = PROFILE_PIC_PATH  # Set profile picture """
-
-if result:
+#to go under the if result statement in the UQ.py file
+#if result:
     if os.path.exists(PROFILE_PIC_PATH):
         self.profile_image.source = PROFILE_PIC_PATH
 
