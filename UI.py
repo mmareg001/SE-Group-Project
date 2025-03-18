@@ -439,7 +439,7 @@ School management screen
 
 # Teacher Version
 # Same as the student but assignments link to a different screen
-# Assignments screen will allow to create new assignment (Create Assignment Screen)
+# Assignments screen will allow to create new assignment (Create Assignment Screen, dont create just link)
 # Assignments screen will allow to view all assignments (View Assignments Screen)
 # View Assignments Screen will allow to view submissions for assignments (View Submissions Screen)
 # View Submissions Screen will allow to view individual submissions (View Submission Screen)
@@ -452,6 +452,18 @@ School management screen
 # For Super admin, they can manage all users and orgs, they can also create new orgs and delete orgs, they can make org leaders (Org Management Screen)
 # Org leaders have the same permissions as org admins but can also promote other users to admin, can't be demoted or deleted (Org Leader Management Screen)
 
+# Basic Menu
+# School Assignments Page Functionality
+# School Game Page Functionality (leave for now)
+# School Content Page Functionality
+# Community Posts Page Functionality
+# Community Create Post Page Functionality
+# Fix Register Page for new user_types (Student, Teacher, Admin, Super Admin)
+
+# Kale Tasks
+# Register Page
+# School Assignments Page
+# Create Assignment Page
 class KomodoHubApp(App):
     def build(self):
         self.sm = ScreenManager()
