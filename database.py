@@ -1,6 +1,8 @@
 import sqlite3
 from datetime import datetime
 
+from Demos.security.set_file_audit import admin_sid
+
 DB_NAME = "project_database.db"
 
 def execute_query(query, params=(), fetch_one=False):
@@ -78,3 +80,11 @@ def get_library_posts(library_name):
 def get_org_id(org_name):
     query = "SELECT org_id FROM organisations WHERE org_name = ?"
     return execute_query(query, (org_name,), fetch_one=True)
+
+# Create Organisation
+# Delete Organisation
+# Delete user
+# Promote User to Amin/Owner/Teacher
+# Change Organisation Information
+# Reset User Password
+# Move Student's Class

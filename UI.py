@@ -437,6 +437,21 @@ Dashboard screen
 School management screen
 """
 
+# Teacher Version
+# Same as the student but assignments link to a different screen
+# Assignments screen will allow to create new assignment (Create Assignment Screen)
+# Assignments screen will allow to view all assignments (View Assignments Screen)
+# View Assignments Screen will allow to view submissions for assignments (View Submissions Screen)
+# View Submissions Screen will allow to view individual submissions (View Submission Screen)
+# View Submission Screen will allow to grade the submission (Grade Submission Screen)
+
+# Admin Version
+# Dashboard for Org admin and Super admin (Dashboard Screen)
+# For Org admin, they can manage users in their org and reset passwords, also for school admins they can change classes
+# of students and teachers (User Management Screen) (Class Management Screen)
+# For Super admin, they can manage all users and orgs, they can also create new orgs and delete orgs, they can make org leaders (Org Management Screen)
+# Org leaders have the same permissions as org admins but can also promote other users to admin, can't be demoted or deleted (Org Leader Management Screen)
+
 class KomodoHubApp(App):
     def build(self):
         self.sm = ScreenManager()
