@@ -2,20 +2,20 @@
     FloatLayout:
         # Title for the screen
         Label:
-            text: 'List of Communities'
+            text: 'List of Organisations'
             font_size: 20
             size_hint_y: None
             height: 40
-            pos_hint: {'center_x': 0.5, 'top': 0.85}  # Center the title at the top
+            pos_hint: {'center_x': 0.5, 'top': 0.85}
 
         ScrollView:
-            size_hint: (0.8, 0.5)  # Set width to 80% of the screen and height to 50%
-            pos_hint: {'center_x': 0.5, 'center_y': 0.5}  # Center ScrollView in the middle
+            size_hint: (0.8, 0.5)
+            pos_hint: {'center_x': 0.5, 'center_y': 0.5}
 
             BoxLayout:
-                id: org_layout  # This will hold the buttons
+                id: org_layout
                 orientation: 'vertical'
                 size_hint_y: None
-                height: self.minimum_height  # Ensure the height adjusts to its contents
-                spacing: 20  # Add some spacing between buttons
-                padding: 5  # Add padding around the BoxLayout
+                height: self.minimum_height
+                spacing: 20
+                padding: 5

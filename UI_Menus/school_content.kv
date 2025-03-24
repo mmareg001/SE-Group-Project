@@ -12,16 +12,3 @@
             Ellipse:
                 pos: self.pos
                 size: self.size
-    
-
-    Posts:
-        size_hint: 0.9, 0.7
-        pos_hint: {'center_x': 0.5, 'center_y': 0.45}
-        viewclass: "Post"
-        RecycleBoxLayout:
-            padding: 10
-            spacing: 10
-            default_size_hint: 1, None
-            size_hint_y: None
-            height: self.minimum_height
-            orientation: "vertical"
