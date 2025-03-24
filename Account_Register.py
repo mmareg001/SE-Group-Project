@@ -38,9 +38,9 @@ def register(code, username, password):
                 class_id = None
 
             cursor.execute(
-                "INSERT INTO user_info (username, password, encrypted_aes, rsa_key, user_org, org_type, user_class) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (username, encrypted_password, encrypted_aes, rsa_key, code[:4], db_type(code), class_id))
+                "INSERT INTO user_info (username, password, encrypted_aes, rsa_key, user_org, org_type, user_class, user_type) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (username, encrypted_password, encrypted_aes, rsa_key, code[:4], db_type(code), class_id, "standard"))
             cursor.execute("DELETE FROM unique_code WHERE valid_unique_code = ?", (code,))
             conn.commit()
             return "Registration successful!"

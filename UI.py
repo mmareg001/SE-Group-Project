@@ -395,10 +395,17 @@ class ContactsScreen(BaseScreen):
                 if app.current_org_type != result[1]:
                     self.ids.user_error_message.text = 'You cannot message a ' + result[1] + ' account.'
                 else:
+                    if app.current_user_type == 'teacher':
+                        if new_contact not in database.get_students(app.current_user) or new_contact not in database.get_org_admins(app.current_user):
+                            self.ids.user_error_message.text = 'This student is not in your class.'
+                    if app.current_user_type == 'standard':
+                        if new_contact not in database.get_teacher(app.current_user):
+                            self.ids.user_error_message.text = 'This teacher is not in your class.'
                     app.current_contact = new_contact
                     komodoHubApp.sm.current = 'messages'
             else:
                 self.ids.user_error_message.text = 'User not found!'
+
 
 class ReportScreen(BaseScreen):
     pass
@@ -423,7 +430,13 @@ class SchoolGameScreen(BaseScreen):
     pass
 
 class AccountPage(BaseScreen):
-    pass
+    def log_out(self):
+        app = App.get_running_app()
+        komodoHubApp.sm.current = 'login'
+        app.current_user = None
+        app.current_org_type = None
+        app.current_class = None
+
 
 class HomeScreen(BaseScreen):
     pass
@@ -461,16 +474,17 @@ School management screen
 # Fix Register Page for new user_types (Student, Teacher, Admin, Super Admin)
 
 # Kale Tasks
-# Register Page
-# School Assignments Page
-# Create Assignment Page
+# Teacher Version
+
 class KomodoHubApp(App):
     def build(self):
         self.sm = ScreenManager()
         self.current_org_type = None
         self.current_org = None
         self.current_user = None
-        self.user_type = None
+        self.current_user_type = None
+        self.current_class = None
+
         self.sm.add_widget(LoginScreen(name="login"))
         self.sm.add_widget(RegisterScreen(name="register"))
         self.sm.add_widget(HomeScreen(name="home"))
