@@ -1,0 +1,98 @@
+<SchoolAssignmentsScreen@BaseScreen>:
+
+    BoxLayout:
+        orientation: 'vertical'
+        size_hint: 0.8, 0.5
+
+
+        Label:
+            text: 'Assignments'
+            font_size: 30
+    
+        ScrollView:
+            size_hint(1, 0.7)
+
+            BoxLayout:
+                id: assignments_list
+                orientation: 'vertical'
+                size_hint_y: None
+                height: self.minimum_height
+
+        Button:
+            text: 'Add Assignment'
+            on_release: app.root.current = 'add_assignment'
+
+
+
+<AddAssignmentScreen@BaseScreen>:
+    
+    BoxLayout:
+        orientation: 'vertical'
+        size_hint: 0.8, 0.5
+
+
+        Label:
+            text: 'Add a New Assignment'
+            font_size: 30
+
+
+        TextInput:
+            id: assignment_content
+            hint_text: 'Enter assignment content'
+
+        TextInput:
+            id: assignment_creator
+            hint_text: 'Enter your username'
+
+        TextInput:
+            id: assignment_class
+            hint_text: 'Enter the classID this assignment is for'
+
+        TextInput:
+            id: assignment_deadline
+            hint_text: 'Enter the deadline for the assignment'
+        
+
+        Button:
+            text: 'Submit'
+            on_release: root.submit_assignment()
+
+        Button:
+            text: 'Back'
+            on_release: app.root.current = 'school_assignments' 
+
+
+<AssignmentSubmissionScreen@BaseScreen>:
+    BoxLayout:
+        orientation: 'vertical'
+        size_hint: 0.8, 0.5
+
+        Label:
+            id: assignment_submission
+            text: 'Assignment Details'
+            font_size = 30
+
+        Label:
+            id: assignment_title
+            text: ''
+
+        Label:
+            id: assignment_content
+            text: ''
+        
+        Label:
+            id: assignment_deadline
+            text: ''
+
+        TextInput:
+            id: submission_content
+            hint_text: 'Enter work here'
+            multiline = True
+
+        Button:
+            text: 'Submit'
+            on_release: root.submit_assignment()
+        
+        Button:
+            text: 'Back'
+            on_release: app.root.current = 'school_assignments'
