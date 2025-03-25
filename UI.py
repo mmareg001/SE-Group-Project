@@ -73,7 +73,7 @@ class LoginScreen(BaseScreen):
         result = database.get_user_info(username)
         # If a match for the username is found, check if the password is correct
         if result:
-            stored_password, encrypted_aes, rsa_key, org_type, user_type = result
+            stored_password, encrypted_aes, rsa_key, org_type, user_type, user_class = result
             encryptor = Encryption.HybridEncryptor(encrypted_aes, rsa_key)
             decrypted_password = encryptor.decrypt_aes(stored_password)
 
@@ -82,6 +82,7 @@ class LoginScreen(BaseScreen):
                 app.current_org_type = org_type
                 app.current_user = username
                 app.current_user_type = user_type
+                app.current_class = user_class
                 if org_type == 'school':
                     komodoHubApp.sm.current = 'school'
                 else:
@@ -415,7 +416,7 @@ class SchoolAssignmentsScreen(BaseScreen):
         Screen to load list of assignments for user's class
         """
         app = App.get_running_app()
-        user_class = app.current_user_class
+        user_class = app.current_class
         self.display_assignments(user_class)
 
     def display_assignments(self, class_id):
@@ -501,7 +502,7 @@ class AddAssignmentScreen(BaseScreen):
         deadline = self.ids.assignment_deadline.text
         
         if content and creator and classid and deadline:
-            insert_assignments(content, creator, classid, deadline)
+            database.insert_assignments(content, creator, classid, deadline)
             print("Assignment added successfully!")
 
             #clear input fields so if user wants to add another assignment the field is empty
@@ -579,6 +580,7 @@ class KomodoHubApp(App):
         self.current_org = None
         self.current_user = None
         self.user_type = None
+        self.current_class = None
         self.sm.add_widget(LoginScreen(name="login"))
         self.sm.add_widget(RegisterScreen(name="register"))
         self.sm.add_widget(HomeScreen(name="home"))
