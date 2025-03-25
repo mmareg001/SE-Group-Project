@@ -1,3 +1,4 @@
+from keyboard import on_release
 from kivy.app import App
 from kivy.uix.screenmanager import ScreenManager, Screen
 from kivy.uix.boxlayout import BoxLayout
@@ -129,7 +130,23 @@ class HomeScreen(BaseScreen):
     pass
 
 class OrganisationsScreen(BaseScreen):
-    pass
+    def on_enter(self):
+        org_layout = self.ids.org_layout
+        org_layout.clear_widgets()  # Clear previous buttons
+        with sqlite3.connect(DB_NAME) as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT org_name FROM organisations")  # Adjust query to match your database structure
+            organisations = cursor.fetchall()
+            for org in organisations:
+                org_name = org[0]
+                btn = Button(text=org_name, size_hint_y=None, height=40)
+                btn.bind(on_release=lambda btn: self.on_release(btn.text))
+                org_layout.add_widget(btn)
+
+    def on_release(self, org_name):
+        app = App.get_running_app()
+        app.current_org = org_name
+        komodoHubApp.sm.current = 'community_posts'
 
 class ReportScreen(BaseScreen):
     pass
@@ -166,6 +183,7 @@ class KomodoHubApp(App):
     def build(self):
         self.sm = ScreenManager()
         self.account_type = None
+        self.current_org = None
 
 
         self.sm.add_widget(LoginScreen(name="login"))
