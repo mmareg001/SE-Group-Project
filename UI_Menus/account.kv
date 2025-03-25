@@ -4,7 +4,7 @@
 
         #Profile Picture Centered
         Image:
-            source: ''
+            source: "Assets/ProfilePictures/Placeholder.png"
             size_hint: None, None
             size: 50, 50
             pos_hint: {'center_x': 0.95, 'top': 0.95}
@@ -21,7 +21,7 @@
             orientation: 'vertical'
             size_hint: 0.8, 0.5
             pos_hint: {'center_x': 0.5, 'center_y': 0.5}
-            #height: '50dp'
+            spacing = 30
 
             Label:
                 text: "Account Page"
@@ -29,12 +29,17 @@
 
             Button:
                 text: 'LogOut'
-                on_release: app.root.current = 'log_out'
+                on_release: root.logout() #call logout function
+
+            TextInput:
+                id: profilepicture_url
+                hint_text: 'Enter picture URL'
 
             Button:
                 text: 'Change Profile Picture'
-                on_release: app.root.current = 'change_profile_picture'
+                on_release: root.change_profile_picture(profilepicture_url.text) #call change_profile_picture function
 
             Button:
                 text: 'Change Theme'
                 on_release: app.root.current = 'change_theme'
+
