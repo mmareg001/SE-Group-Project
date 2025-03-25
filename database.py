@@ -22,7 +22,7 @@ def get_user_info(username):
     """
     Retrieves user information from the database.
     """
-    query = "SELECT password, encrypted_aes, rsa_key, org_type, user_type, user_class FROM user_info WHERE username = ?"
+    query = "SELECT password, encrypted_aes, rsa_key, org_type, user_type FROM user_info WHERE username = ?"
     return execute_query(query, (username,), fetch_one=True)
 
 def get_organisations():
@@ -104,6 +104,30 @@ def insert_submission(assignment_id, submission_creator, submission_content):
              "submission_time) VALUES (?, ?, ?, ?)")
     params = (assignment_id, submission_content, submission_creator, datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
     execute_query(query, params)
+
+def get_teacher(current_user):
+    """
+    Retrieves the teacher of a student from the database
+    """
+    query = "SELECT u2.username FROM user_info u1 JOIN user_info u2 ON u1.user_class = u2.user_class WHERE u1.username = ? AND u2.user_type = 'teacher'"
+    params = (current_user,)
+    return execute_query(query, params)
+
+def get_students(current_user):
+    """
+    Retrieves the students of a teacher from the database
+    """
+    query = "SELECT u2.username FROM user_info u1 JOIN user_info u2 ON u1.user_class = u2.user_class WHERE u1.username = ? AND u2.user_type = 'student'"
+    params = (current_user,)
+    return execute_query(query, params)
+
+def get_org_admins(current_user):
+    """
+    Retrieves the admins of the current users org from the database
+    """
+    query = "SELECT username, user_type FROM user_info WHERE user_type IN ('org_admin', 'org_leader') AND org_name = (SELECT org_name FROM user_info WHERE username = ?)"
+    params = (current_user,)
+    return execute_query(query, params)
 
 # Create Organisation
 # Delete Organisation

@@ -396,6 +396,12 @@ class ContactsScreen(BaseScreen):
                 if app.current_org_type != result[1]:
                     self.ids.user_error_message.text = 'You cannot message a ' + result[1] + ' account.'
                 else:
+                    if app.current_user_type == 'teacher':
+                        if new_contact not in database.get_students(app.current_user) or new_contact not in database.get_org_admins(app.current_user):
+                            self.ids.user_error_message.text = 'This student is not in your class.'
+                    if app.current_user_type == 'standard':
+                        if new_contact not in database.get_teacher(app.current_user):
+                            self.ids.user_error_message.text = 'This teacher is not in your class.'
                     app.current_contact = new_contact
                     komodoHubApp.sm.current = 'messages'
             else:
@@ -429,9 +435,9 @@ class SchoolAssignmentsScreen(BaseScreen):
         for assignment in assignments:
             assignment_id, content, creator, classid, deadline = assignment
 
-            #Bold the variable names & have assignment_id and classid on the same line 
+            #Bold the variable names & have assignment_id and classid on the same line
             assignment_text = f"[b]ID:[/b] {assignment_id}  |  [b]Class:[/b] {classid}\n[b]Content:[/b] {content}\n[b]Deadline:[/b] {deadline}"
-            
+
             #Create a Button for assignments in order to be able to submit work
             #markup allows for Bold feature of texts
             assignment_button = Button(
@@ -485,7 +491,7 @@ class AssignmentSubmissionScreen(BaseScreen):
 
             #clear input field so if user wants to make another submission the field is empty
             self.ids.submission_content.text = ""
-        
+
         else:
             print("Please enter a submission")
 
@@ -500,7 +506,7 @@ class AddAssignmentScreen(BaseScreen):
         creator = self.ids.assignment_creator.text
         classid = self.ids.assignment_class.text
         deadline = self.ids.assignment_deadline.text
-        
+
         if content and creator and classid and deadline:
             database.insert_assignments(content, creator, classid, deadline)
             print("Assignment added successfully!")
@@ -523,7 +529,6 @@ class AddAssignmentScreen(BaseScreen):
 class CommunityPostsScreen(BaseScreen):
     pass
 
-
 class CommunityCreatePostScreen(BaseScreen):
     pass
 
@@ -532,7 +537,13 @@ class SchoolGameScreen(BaseScreen):
     pass
 
 class AccountPage(BaseScreen):
-    pass
+    def log_out(self):
+        app = App.get_running_app()
+        komodoHubApp.sm.current = 'login'
+        app.current_user = None
+        app.current_org_type = None
+        app.current_class = None
+
 
 class HomeScreen(BaseScreen):
     pass
@@ -580,7 +591,6 @@ class KomodoHubApp(App):
         self.current_org = None
         self.current_user = None
         self.user_type = None
-        self.current_class = None
         self.sm.add_widget(LoginScreen(name="login"))
         self.sm.add_widget(RegisterScreen(name="register"))
         self.sm.add_widget(HomeScreen(name="home"))
@@ -591,11 +601,7 @@ class KomodoHubApp(App):
 
         self.sm.add_widget(SchoolScreen(name="school"))
         self.sm.add_widget(ClassContentScreen(name="school_content"))
-
         self.sm.add_widget(SchoolAssignmentsScreen(name="school_assignments"))
-        self.sm.add_widget(AddAssignmentScreen(name="add_assignment"))
-        self.sm.add_widget(AssignmentSubmissionScreen(name="assignment_details"))
-
         self.sm.add_widget(SchoolGameScreen(name="school_game"))
 
         self.sm.add_widget(OrganisationsScreen(name='organisations'))
