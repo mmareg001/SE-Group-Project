@@ -1,0 +1,25 @@
+<AdminBaseScreen>:
+    FloatLayout:
+        # Circular Profile Picture Placeholder
+        ProfilePic:
+            id: profile_pic
+            source: 'Assets/ProfilePictures/Placeholder.png'
+            size_hint: None, None
+            size: 75, 75
+            pos_hint: {'right': 0.95, 'top': 0.95}
+
+        # Bottom navigation bar
+        BoxLayout:
+            orientation: 'horizontal'
+            size_hint_y: None
+            height: '50dp'
+            pos_hint: {'x': 0, 'y': 0}
+            Button:
+                text: 'Dashboard'
+                on_release: app.root.current = 'AdminDash'
+            Button:
+                id: org_button
+                text: 'Edit Organization'
+                on_release: app.root.current = 'AdminOrgDash'
+                opacity: 0  
+                disabled: True 
