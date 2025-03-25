@@ -105,7 +105,6 @@ def insert_submission(assignment_id, submission_creator, submission_content):
     params = (assignment_id, submission_content, submission_creator, datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
     execute_query(query, params)
 
-
 # Create Organisation
 # Delete Organisation
 # Delete user

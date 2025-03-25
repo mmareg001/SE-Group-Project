@@ -522,6 +522,7 @@ class AddAssignmentScreen(BaseScreen):
 class CommunityPostsScreen(BaseScreen):
     pass
 
+
 class CommunityCreatePostScreen(BaseScreen):
     pass
 
