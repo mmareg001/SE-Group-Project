@@ -233,7 +233,7 @@ class LoginScreen(AdminBaseScreen):
                 app.current_user = username
                 app.current_user_type = user_type
                 if user_type in ['teacher', 'org_leader', 'org_admin', 'komodo_admin']:
-                    KomodoHubAppAdmin.sm.current = 'AdminDash'                
+                    KomodoHubAppAdmin.sm.current = 'UsersConsole'                
                 else:
                     self.ids.login_message.text = "Admin only access!"
             else:
