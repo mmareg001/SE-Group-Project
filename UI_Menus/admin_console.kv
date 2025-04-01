@@ -24,6 +24,7 @@
     title: "AddOrgPopup"
     size_hint: None, None
     size: 400, 400
+    pos_hint: {"center_x": 0.5, "center_y": 0.5}
     auto_dismiss: False
 
     BoxLayout:
@@ -80,6 +81,8 @@
         BoxLayout:
             RecycleView:
                 id: rec_view
+                size_hint_y:  0.8
+                pos_hint: {'top': 0.95}
                 viewclass: 'UserSelectableButton'
                 data: [{'text': str(x), 'row_id': int(i / 5), 'col_id': i % 5} for i, x in enumerate(root.data_items)]
                 #data: root.data_items
@@ -114,6 +117,8 @@
         BoxLayout:
             RecycleView:
                 id: rec_view
+                size_hint_y:  0.8
+                pos_hint: {'top': 0.95}
                 viewclass: 'OrgSelectableButton'
                 data: [{'text': str(x), 'row_id': int(i / 3), 'col_id': i % 3} for i, x in enumerate(root.data_items)]
                 #data: root.data_items

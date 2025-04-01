@@ -209,3 +209,7 @@ def move_student_class(student_id, new_class_id):
     """
     query = "UPDATE Enrollments SET class_id = ? WHERE user_id = ?"
     execute_query(query, (new_class_id, student_id))
+
+def get_org_type(org_name):
+    query = "SELECT org_type FROM organisations WHERE org_name = ?"
+    return execute_query(query, (org_name,), fetch_one=True)

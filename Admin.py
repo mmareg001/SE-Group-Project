@@ -16,8 +16,6 @@ import sqlite3
 import Encryption
 import database
 
-os.chdir(r"C:\Users\Fcomm\Downloads\SE_Group_Project-Kale")
-
 #Fetch user_info and organisations table
 connection = sqlite3.connect("project_database.db")
 cursor = connection.cursor()
@@ -35,20 +33,34 @@ for file in os.listdir("UI_Menus"):
 class AdminBaseScreen(Screen):
     def on_enter(self):
         app = App.get_running_app()
-        if app.current_org_type == None:    #Change this to komodo_admin after login fix
+        if app.current_user_type == "komodo_admin":    #Change this to komodo_admin after login fix
             self.ids.org_button.opacity = 1  
-            self.ids.org_button.disabled = False  
+            self.ids.org_button.disabled = False
+        if app.current_user_type in ["komodo_admin", "org_admin", "org_leader"]:
+            self.ids.dashboard_button.opacity = 1
+            self.ids.dashboard_button.disabled = False
         else:
+            self.ids.dashboard_button.opacity = 0
+            self.ids.dashboard_button.disabled = True
             self.ids.org_button.opacity = 0  
-            self.ids.org_button.disabled = True  
- 
-class ProfilePic(ButtonBehavior, Image):
-    def on_release(self):
-        app = App.get_running_app()
-        if app.current_org_type:
-            KomodoHubAppAdmin.sm.current = 'account_page'
-        else:
-            KomodoHubAppAdmin.sm.current = 'login'               
+            self.ids.org_button.disabled = True
+
+    class OrgButton(Button):
+        def on_release(self):
+            app = App.get_running_app()
+            if app.current_user_type not in ["org_admin", "komodo_admin"]:
+                return
+            else:
+                komodoHubAppAdmin.sm.current = 'org_admin'
+
+    class DashboardButton(Button):
+        def on_release(self):
+            app = App.get_running_app()
+            if app.current_user_type not in ["org_admin", "komodo_admin", "org_leader"]:
+                return
+            else:
+                komodoHubAppAdmin.sm.current = 'AdminDash'
+
 
 class TextInputPopup(Popup): #For user edit
     """ Edit name popup """
@@ -223,7 +235,7 @@ class LoginScreen(AdminBaseScreen):
         result = database.get_user_info(username)
         # If a match for the username is found, check if the password is correct
         if result:
-            stored_password, encrypted_aes, rsa_key, org_type, user_type = result
+            stored_password, encrypted_aes, rsa_key, org_type, user_type, user_class = result
             encryptor = Encryption.HybridEncryptor(encrypted_aes, rsa_key)
             decrypted_password = encryptor.decrypt_aes(stored_password)
 
@@ -232,14 +244,57 @@ class LoginScreen(AdminBaseScreen):
                 app.current_org_type = org_type
                 app.current_user = username
                 app.current_user_type = user_type
-                if user_type in ['teacher', 'org_leader', 'org_admin', 'komodo_admin']:
-                    KomodoHubAppAdmin.sm.current = 'UsersConsole'                
+                if user_type in ['org_leader', 'org_admin', 'komodo_admin']:
+                    komodoHubAppAdmin.sm.current = 'AdminDash'
                 else:
                     self.ids.login_message.text = "Admin only access!"
             else:
                 self.ids.login_message.text = "Incorrect password!"
         else:
             self.ids.login_message.text = "User not found!"
+
+class RegisterScreen(AdminBaseScreen):
+    def validate_register(self):
+        """
+        Validate the user's registration credentials.
+        Takes in the unique code, username, password, and confirm password entered by the user.
+        Checks if the unique code, username, and password match a record in the database.
+        If a match is found, the user is redirected to the login screen.
+        If the passwords do not match, or the password is less than 8 characters long, an error message is displayed.
+        If the registration is successful, the user is redirected to the login screen.
+        """
+        unique_code = self.ids.unique_code.text
+        username = self.ids.username.text
+        password = self.ids.password.text
+        confirm_password = self.ids.confirm_password.text
+
+        # Check if the user has filled in all the required fields
+        if not unique_code or not username or not password or not confirm_password:
+            self.ids.register_message.text = "Please fill in all fields."
+            return
+
+        # Check if the password and confirm password match
+        if password != confirm_password:
+            self.ids.register_message.text = "Passwords do not match."
+            return
+
+        # Check if the password is at least 8 characters long
+        if len(password) < 8:
+            self.ids.register_message.text = "Password must be at least 8 characters long."
+            return
+
+        # Register the user in the database and redirect to the login screen if successful
+        try:
+            result = Account_Register.register(unique_code, username, password)
+            self.ids.register_message.text = result
+            self.ids.unique_code.text = ""
+            self.ids.username.text = ""
+            self.ids.password.text = ""
+            self.ids.confirm_password.text = ""
+            if result == "Registration successful!":
+                komodoHubAppAdmin.sm.current = 'login'
+        except Exception as e:
+            self.ids.register_message.text = str(e)
             
 class UsersConsole(AdminBaseScreen, BoxLayout):
     """ RecycleView"""
@@ -252,7 +307,7 @@ class UsersConsole(AdminBaseScreen, BoxLayout):
 
     def get_users(self):
         """ load user data into data_items attribute AE: cID should be the primary key of the Callbacks table """
-    	
+
         app = App.get_running_app()
         # create data_items
         for row in loaded_db_rows:
@@ -293,7 +348,7 @@ class OrgConsole(AdminBaseScreen, BoxLayout):
                      size_hint_y=None, 
                      height=40,
                      padding=[10, 20])
-        btn.pos_hint = {'bottom': 0.05} 
+        btn.pos_hint = {'center_x': 0.5, 'center_y': 0.12}
         btn.bind(on_press=self.open_popup)
         self.add_widget(btn)
         
@@ -319,10 +374,10 @@ class KomodoHubAppAdmin(App):
         self.current_org = None
         self.current_user = None
         self.current_user_type = None
-        self.user_type = None
         self.sm.add_widget(LoginScreen(name="login"))
         self.sm.add_widget(UsersConsole(name="AdminDash"))
-        self.sm.add_widget(OrgConsole(name="AdminOrgDash"))
+        self.sm.add_widget(OrgConsole(name="org_admin"))
+        self.sm.add_widget(RegisterScreen(name="register"))
         return self.sm
 
 if __name__ == "__main__":

@@ -37,10 +37,15 @@ def register(code, username, password):
             else:
                 class_id = None
 
+            if code == "0000":
+                user_type = "komodo_admin"
+            else:
+                user_type = "standard"
+
             cursor.execute(
                 "INSERT INTO user_info (username, password, encrypted_aes, rsa_key, user_org, org_type, user_class, user_type) "
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                (username, encrypted_password, encrypted_aes, rsa_key, code[:4], db_type(code), class_id, "standard"))
+                (username, encrypted_password, encrypted_aes, rsa_key, code[:4], db_type(code), class_id, user_type))
             cursor.execute("DELETE FROM unique_code WHERE valid_unique_code = ?", (code,))
             conn.commit()
             return "Registration successful!"
