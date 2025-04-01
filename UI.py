@@ -73,8 +73,8 @@ class LoginScreen(BaseScreen):
 
         PROFILE_PIC_PATH = "Assets/ProfilePicture.png"
         # to be added to the login screen
-        self.profile_image = Image(size_hint=(None, None), width=400, height=400)
-        self.layout.add_widget(self.profile_image)
+        #self.profile_image = Image(size_hint=(None, None), width=400, height=400)
+        #self.add_widget(self.profile_image)
 
         # Check if the username and password match a record in the database
         result = database.get_user_info(username)
@@ -98,10 +98,10 @@ class LoginScreen(BaseScreen):
         else:
             self.ids.login_message.text = "User not found!"
 
-#if username exists, change the profile picture
             if result:
                 if os.path.exists(PROFILE_PIC_PATH):
                     self.profile_image.source = PROFILE_PIC_PATH
+
 class RegisterScreen(BaseScreen):
     def validate_register(self):
         """
@@ -419,8 +419,7 @@ class ContactsScreen(BaseScreen):
 
 
 class ReportScreen(BaseScreen):
-    def build(self):
-        return super().build()
+
 
     def open_popup(self):
         # FileChooser in Popup
