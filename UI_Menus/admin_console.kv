@@ -57,44 +57,41 @@
             pos: self.pos
             size: self.size
 
-<UsersConsole>: #Creates grid for user console
+<UsersConsole>:
     BoxLayout:
         orientation: "vertical"
 
         GridLayout:
-            size_hint: 1, None
+            cols: 6
             size_hint_y: None
-            height: 25
-            cols: 5
+            height: dp(40)
+            spacing: dp(5)
 
             Label:
                 text: "ID"
             Label:
                 text: "Username"
             Label:
-                text: "User organization Number"
+                text: "Organization"
             Label:
-                text: "User class"
+                text: "Class"
+            Label:
+                text: "Type"
             Label:
                 text: "Password"
 
-        BoxLayout:
-            RecycleView:
-                id: rec_view
-                size_hint_y:  0.8
-                pos_hint: {'top': 0.95}
-                viewclass: 'UserSelectableButton'
-                data: [{'text': str(x), 'row_id': int(i / 5), 'col_id': i % 5} for i, x in enumerate(root.data_items)]
-                #data: root.data_items
-                SelectableRecycleGridLayout:
-                    cols: 5
-                    default_size: None, dp(26)
-                    default_size_hint: 1, None
-                    size_hint_y: None
-                    height: self.minimum_height
-                    orientation: 'lr-tb'
-                    multiselect: True
-                    touch_multiselect: True
+        RecycleView:
+            id: rv
+            viewclass: 'UserSelectableButton'
+            data: [{'text': str(x), 'row_id': i//6, 'col_id': i%6} for i, x in enumerate(root.data_items)]
+
+            SelectableRecycleGridLayout:
+                cols: 6
+                default_size: (None, dp(40))
+                default_size_hint: (1, None)
+                size_hint_y: None
+                height: self.minimum_height
+                spacing: dp(5)
 
 
 <OrgConsole>: #Creates grid for org console

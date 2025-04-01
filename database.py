@@ -213,3 +213,26 @@ def move_student_class(student_id, new_class_id):
 def get_org_type(org_name):
     query = "SELECT org_type FROM organisations WHERE org_name = ?"
     return execute_query(query, (org_name,), fetch_one=True)
+
+def get_org_users(org_id):
+    query = "SELECT * FROM user_info WHERE user_org = ?"
+    return execute_query(query, (org_id,))
+
+def update_user_type(user_id, new_type):
+    query = "UPDATE user_info SET user_type = ? WHERE user_id = ?"
+    execute_query(query, (new_type, user_id))
+
+def reset_password(user_id, new_password):
+    query = "UPDATE user_info SET password = ? WHERE user_id = ?"
+    execute_query(query, (new_password, user_id))
+
+def get_all_users():
+    query = "SELECT user_id, username, user_type, user_org, user_class, encrypted_aes, rsa_key FROM user_info"
+    return execute_query(query)
+
+def get_org_rows():
+    query = "SELECT * FROM Organisations"
+    return execute_query(query)
+
+print(get_all_users())
+print(get_org_users("R9m2"))

@@ -17,12 +17,8 @@ import Encryption
 import database
 
 #Fetch user_info and organisations table
-connection = sqlite3.connect("project_database.db")
-cursor = connection.cursor()
-cursor.execute("SELECT user_id, username, user_org, user_class, password FROM user_info")
-loaded_db_rows = cursor.fetchall()
-cursor.execute("SELECT * FROM organisations")
-loaded_org_rows = cursor.fetchall()
+
+loaded_org_rows = database.get_org_rows()
 
 # Load all .kv files from the UI_Menus directory
 for file in os.listdir("UI_Menus"):
@@ -300,33 +296,51 @@ class UsersConsole(AdminBaseScreen, BoxLayout):
     """ RecycleView"""
     data_items = ListProperty([])
 
-    def __init__(self, **kwargs):
-        """ init RV """
-        super(UsersConsole, self).__init__(**kwargs)
-        self.get_users()
+    def on_enter(self):
+        self.load_users()
 
-    def get_users(self):
-        """ load user data into data_items attribute AE: cID should be the primary key of the Callbacks table """
-
+    def load_users(self):
         app = App.get_running_app()
-        # create data_items
-        for row in loaded_db_rows:
-            # Theres problay a better way to do this ;; [optimize]
-            if app.current_user_type == 'komodo_admin':
-                for index, col in enumerate(row):
-                        if index == 4:
-                            self.data_items.append('redacted')
-                        else:
-                            self.data_items.append(col)
-            else:
-                # if (row[0] == current_app.current_user_org) and (row[1] == app.current_user_class) : [fix]
-                # I can't get the current user_org.
-                # Not sure how app is handled.
-                for index, col in enumerate(row):
-                    if index == 4:
-                        self.data_items.append('redacted')
-                    else:
-                        self.data_items.append(col)
+        self.data_items = []
+
+        # Get current org ID for non-komodo admins
+        org_id = None
+        if app.current_user_type in ['org_admin', 'org_leader']:
+            cursor.execute("SELECT user_org FROM user_info WHERE username=?", (app.current_user,))
+            result = cursor.fetchone()
+            if result:
+                org_id = result[0]
+
+        # Fetch appropriate users
+        if app.current_user_type == 'komodo_admin':
+            result = database.get_all_users()
+        else:
+            result = database.get_org_users(org_id)
+        # Convert tuple results to dictionary format
+        users = []
+        for row in result:
+            users.append({
+                'id': row[0],
+                'username': row[1],
+                'org': row[2],
+                'class': row[3],
+                'type': row[4]
+            })
+
+        # Populate data_items
+        for user in users:
+            self.data_items.extend([
+                str(user['id']),
+                user['username'],
+                user['org'],
+                user['class'] if user['class'] else '',  # Handle None values
+                user['type'],
+                '********'  # Masked password
+            ])
+
+        # Force refresh if RecycleView exists
+        if hasattr(self, 'ids') and 'rv' in self.ids:
+            self.ids.rv.refresh_from_data()
                 
 class OrgConsole(AdminBaseScreen, BoxLayout):
     data_items = ListProperty([])
