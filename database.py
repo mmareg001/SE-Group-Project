@@ -112,3 +112,55 @@ def get_org_admins(current_user):
 # Reset User Password
 # Move Student's Class
 # And others
+
+def create_organisation(org_name, address):
+    """
+    Creates a new organisation in the database.
+    """
+    query = ("INSERT INTO Organisations (name, address, created_at) "
+             "VALUES (?, ?, ?)")
+    params = (org_name, address, datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+    execute_query(query, params)
+
+def delete_organisation(org_id):
+    """
+    Deletes an organisation from the database.
+    """
+    query = "DELETE FROM Organisations WHERE organisation_id = ?"
+    execute_query(query, (org_id,))
+
+def delete_user(user_id):
+    """
+    Deletes a user from the database.
+    """
+    query = "DELETE FROM Users WHERE user_id = ?"
+    execute_query(query, (user_id,))
+
+def promote_user(user_id, role):
+    """
+    Promotes a user to a specified role.
+    """
+    query = "UPDATE Users SET role = ? WHERE user_id = ?"
+    execute_query(query, (role, user_id))
+
+def update_organisation_info(org_id, new_name, new_address):
+    """
+    Updates the organisation's information.
+    """
+    query = ("UPDATE Organisations SET name = ?, address = ? "
+             "WHERE organisation_id = ?")
+    execute_query(query, (new_name, new_address, org_id))
+
+def reset_user_password(user_id, new_password):
+    """
+    Resets a user's password in the database.
+    """
+    query = "UPDATE Users SET password = ? WHERE user_id = ?"
+    execute_query(query, (new_password, user_id))
+
+def move_student_class(student_id, new_class_id):
+    """
+    Moves a student to a different class.
+    """
+    query = "UPDATE Enrollments SET class_id = ? WHERE user_id = ?"
+    execute_query(query, (new_class_id, student_id))
