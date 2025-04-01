@@ -1,12 +1,16 @@
+import random
+from keyboard import on_release
 from kivy.app import App
+from kivy.uix.behaviors import ButtonBehavior
+from kivy.uix.recycleview.views import RecycleDataViewBehavior
 from kivy.uix.screenmanager import ScreenManager, Screen
-from kivy.uix.scrollview import ScrollView
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.button import Button
 from kivy.uix.label import Label
 from kivy.uix.image import Image
 from kivy.uix.widget import Widget
-from kivy.uix.floatlayout import FloatLayout
+from kivy.uix.recycleview import RecycleView
+from kivy.properties import StringProperty
 from kivy.lang import Builder
 from kivy.uix.behaviors import ButtonBehavior
 from kivy.graphics import Color, RoundedRectangle
@@ -25,7 +29,6 @@ for file in os.listdir("UI_Menus"):
     if file.endswith(".kv"):
         with open(os.path.join("UI_Menus", file), encoding="utf-8") as f:
             Builder.load_string(f.read())
-
 
 class BaseScreen(Screen):
 
@@ -157,9 +160,10 @@ class OrganisationsScreen(BaseScreen):
 
     # Redirect to the community posts screen for the selected organisation
     def on_release(self, org_name):
-        app = App.get_running_app()
-        app.current_org = org_name
-        komodoHubApp.sm.current = 'community_posts'
+        if(database.get_org_type(org_name) != "school"):
+            app = App.get_running_app()
+            app.current_org = org_name
+            komodoHubApp.sm.current = 'community_posts'
 
 
 
@@ -314,9 +318,6 @@ class MessageScreen(BaseScreen):
         # Scroll to the bottom of the messages box
         self.ids.messages_layout.scroll_to(messages_box.children[0])
 
-
-
-
     def send_message(self):
         """
         Send a message to the current contact.
@@ -406,18 +407,72 @@ class ReportScreen(BaseScreen):
 class SchoolScreen(BaseScreen):
     pass
 
+class Posts(RecycleView):
+        """
+        The recycleview that displays the posts that users make in the school content and home page
+        """
+        def __init__(self, **kwargs):
+            super().__init__(**kwargs)
+            app = App.get_running_app()
+            self.data = []
+            self.refresh_from_data()
+            
+          
+        def reload(self):
+            app = App.get_running_app()
+            if(app.current_org_type == "school"):
+                org_id = database.get_user_org(app.current_user)
+            else:
+                org_id = database.get_org_id(app.current_org)[0]
+            #print(org_id)
+            newData = database.get_community_posts(org_id)[::-1]
+            self.data = []
+            for i in newData:
+                self.data.append({"username": i[0], "message": i[1]})
+            self.refresh_from_data()
+
+class Post(BoxLayout, RecycleDataViewBehavior):
+    """
+    The standard structure for posts uses stringproperties to have the user change the text
+    """
+    username = StringProperty()
+    profilePicture = StringProperty()
+    message = StringProperty()
+
+    def refresh_view_attrs(self, rv, index, data):
+        self.index = index
+        return super().refresh_view_attrs(rv, index, data)
+
 class ClassContentScreen(BaseScreen):
-    pass
+    def on_pre_enter(self, *args):
+        self.ids.schlPosts.reload()
+        return super().on_enter(*args)
 
 class SchoolAssignmentsScreen(BaseScreen):
     pass
 
 class CommunityPostsScreen(BaseScreen):
-    pass
+    def on_pre_enter(self, *args):
+        self.ids.commPosts.reload()
+        return super().on_enter(*args)
 
 class CommunityCreatePostScreen(BaseScreen):
-    pass
-
+    def create_post(self, text):
+        app = App.get_running_app()
+        if(app.current_org_type == "school"):
+            org_id = database.get_user_org(app.current_user)
+        else:
+            org_id = database.get_org_id(app.current_org)[0]
+        
+        #print(org_id, text, app.current_user)
+        
+        database.insert_community_post(org_id, text, app.current_user)
+        
+        if(app.current_org_type == "school"):
+            komodoHubApp.sm.current = 'school_content'
+        else:
+            komodoHubApp.sm.current = 'community_posts'
+        
 
 class SchoolGameScreen(BaseScreen):
     pass
@@ -428,6 +483,8 @@ class AccountPage(BaseScreen):
 class HomeScreen(BaseScreen):
     pass
 
+class BackArrow(Button):
+    pass
 """
 Organisation management screen
 User management screen
@@ -471,6 +528,8 @@ class KomodoHubApp(App):
         self.current_org = None
         self.current_user = None
         self.user_type = None
+        self.current_class = None
+
         self.sm.add_widget(LoginScreen(name="login"))
         self.sm.add_widget(RegisterScreen(name="register"))
         self.sm.add_widget(HomeScreen(name="home"))
