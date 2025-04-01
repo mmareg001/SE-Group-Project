@@ -59,6 +59,53 @@ class BaseScreen(Screen):
             else:
                 komodoHubApp.sm.current = 'login'
 
+        def update_profilePic(self):
+            self.image.source = "Profile1.png"
+            self.image.reload()
+
+
+    class ThemeButton(Button):
+        def __init__(self, **kwargs):
+            super(BaseScreen, self).__init__(**kwargs)
+            self.theme = 'light'  # this sets the default theme to light
+
+            # layout and button
+            self.layout = BoxLayout(orientation='vertical')
+            self.toggle_button = Button(
+                text='Switch to Dark Mode',
+                size_hint=(1, 0.1),
+                background_colour=[0.9, 0.9, 0.9, 1],
+                colour=(0, 0, 0, 1)
+            )
+            self.toggle_button.bind(on_press=self.toggle_button)
+
+            self.layout.add_widget(self.toggle_button)
+            self.add_widget(self.layout)
+
+            with self.canvas.before:
+                self.bg_colour = Color(1, 1, 1, 1)
+                self.bg_rect = RoundedRectangle(pos=self.pos, seze=self.size)
+
+            self.bind(pose=self.update_rect, size=self.update_rect)
+
+        def change_theme(self, instance):
+            if self.theme == 'light':
+                self.theme == 'dark'
+                self.bg_colour.rgba = (0.1, 0.1, 0.1, 1)
+                self.toggle_button.background_colour = (0.2, 0.2, 0.2, 1)
+                self.toggle_button.colour = (1, 1, 1, 1)
+                self.toggle_button.text = 'Switch to Light Mode'
+            else:
+                self.theme = 'light'
+                self.bg_colour.rgba(1, 1, 1, 1)
+                self.toggle_button.background_colour = (0.9, 0.9, 0.9, 1)
+                self.toggle_button.colour = (0, 0, 0, 1)
+                self.toggle_button.text = 'Switch to Dark Mode'
+
+        def update_rect(self, *args):
+            self.bg_rect.pos = self.pos
+            self.bg_rect.size = self.size
+
 
 class LoginScreen(BaseScreen):
     def validate_login(self):
@@ -71,10 +118,9 @@ class LoginScreen(BaseScreen):
         username = self.ids.username.text
         password = self.ids.password.text
 
-        PROFILE_PIC_PATH = "Assets/ProfilePicture.png"
-        # to be added to the login screen
+        PROFILE_PIC_PATH = "Assets/Profile1.jpg"
         #self.profile_image = Image(size_hint=(None, None), width=400, height=400)
-        #self.add_widget(self.profile_image)
+        #self.layout.add_widget(self.profile_image)
 
         # Check if the username and password match a record in the database
         result = database.get_user_info(username)

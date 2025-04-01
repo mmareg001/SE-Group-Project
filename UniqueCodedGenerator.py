@@ -3,7 +3,6 @@ import string
 import sqlite3
 import os
 
-os.chdir(r"C:\Users\Fcomm\Downloads\SE_Group_Project-Kale")
 DB_NAME = "project_database.db"
 
 def db_check(code):
@@ -43,4 +42,4 @@ def generate_code(amount, organisation, class_id=None):
 #print(generate_code(1, "L3Zk"))
 #print(generate_code(1, "L3Zk", "AC41"))
 #print(generate_code(2, "R9m2"))
-print(generate_code(1, "0000"))
+#print(generate_code(1, "0000"))
