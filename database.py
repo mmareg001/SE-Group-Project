@@ -22,7 +22,7 @@ def get_user_info(username):
     """
     Retrieves user information from the database.
     """
-    query = "SELECT password, encrypted_aes, rsa_key, org_type, user_type FROM user_info WHERE username = ?"
+    query = "SELECT password, encrypted_aes, rsa_key, org_type, user_type, user_class FROM user_info WHERE username = ?"
     return execute_query(query, (username,), fetch_one=True)
 
 def get_organisations():
@@ -79,6 +79,51 @@ def get_library_posts(library_name):
 def get_org_id(org_name):
     query = "SELECT org_id FROM organisations WHERE org_name = ?"
     return execute_query(query, (org_name,), fetch_one=True)
+
+def get_assignment_id(assignment_id):
+    query = "SELECT assignment_id FROM schl_assignments WHERE assignment_id = ?"
+    return execute_query(query, (assignment_id,), fetch_one=True)
+
+def insert_assignments(content, deadline, title, time, current_user, class_id):
+    """
+    Insert assignment information into the database
+    """
+    query = ("INSERT INTO schl_assignments (assignment_content, "
+             "assignment_deadline, assignment_title, assignment_creator, assignment_class) VALUES (?, ?, ?, ?, ?)")
+    params = (content, (deadline + " " + time), title, current_user, class_id)
+    execute_query(query, params)
+
+
+def get_class_assignments(class_id):
+    """
+    Retrieve assignment from database for specific class
+    """
+    query = "SELECT * FROM schl_assignments WHERE assignment_class = ? ORDER BY assignment_deadline ASC"
+    return execute_query(query, (class_id,))
+
+def delete_assignment(assignment_id):
+    """
+    Delete a specific assignment from the database
+    """
+    query = "DELETE FROM schl_assignments WHERE assignment_id = ?"
+    return execute_query(query, (assignment_id,))
+
+def insert_submission(assignment_id, submission_creator, submission_content):
+    """
+    Insert submission information into the database
+    """
+    query = ("INSERT INTO schl_submissions (submission_assi, submission_contents, submission_creator, "
+             "submission_time) VALUES (?, ?, ?, ?)")
+    params = (assignment_id, submission_content, submission_creator, datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+    execute_query(query, params)
+
+def insert_feedback(grade, feedback):
+    """
+    Insert feedback information into the database
+    """
+    query = ("INSERT INTO schl_feedback (feedback_submission, feedback_content, feedback_time) VALUES (?, ?, ?)")
+    params = (grade, feedback, datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+    execute_query(query, params)
 
 def get_teacher(current_user):
     """
