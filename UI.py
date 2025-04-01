@@ -57,6 +57,54 @@ class BaseScreen(Screen):
             else:
                 komodoHubApp.sm.current = 'login'
 
+        def update_profilePic(self):
+            self.image.source = "Picture1.png"
+            self.image.reload()
+
+            # chnage the theme either light mode or dark mode
+
+    class ThemeButton(Button):
+        def __init__(self, **kwargs):
+            super(BaseScreen, self).__init__(**kwargs)
+            self.theme = 'light'  # this sets the default theme to light
+
+            # layout and button
+            self.layout = BoxLayout(orientation='vertical')
+            self.toggle_button = Button(
+                text='Switch to Dark Mode',
+                size_hint=(1, 0.1),
+                background_colour=[0.9, 0.9, 0.9, 1],
+                colour=(0, 0, 0, 1)
+            )
+            self.toggle_button.bind(on_press=self.toggle_button)
+
+            self.layout.add_widget(self.toggle_button)
+            self.add_widget(self.layout)
+
+            with self.canvas.before:
+                self.bg_colour = Colour(1, 1, 1, 1)
+                self.bg_rect = Rectangle(pos=self.pos, seze=self.size)
+
+            self.bind(pose=self.update_rect, size=self.update_rect)
+
+        def change_theme(self, instance):
+            if self.theme == 'light':
+                self.theme == 'dark'
+                self.bg_colour.rgba = (0.1, 0.1, 0.1, 1)
+                self.toggle_button.background_colour = (0.2, 0.2, 0.2, 1)
+                self.toggle_button.colour = (1, 1, 1, 1)
+                self.toggle_button.text = 'Switch to Light Mode'
+            else:
+                self.theme = 'light'
+                self.bg_colour.rgba(1, 1, 1, 1)
+                self.toggle_button.background_colour = (0.9, 0.9, 0.9, 1)
+                self.toggle_button.colour = (0, 0, 0, 1)
+                self.toggle_button.text = 'Switch to Dark Mode'
+
+        def update_rect(self, *args):
+            self.bg_rect.pos = self.pos
+            self.bg_rect.size = self.size
+
 
 class LoginScreen(BaseScreen):
     def validate_login(self):
