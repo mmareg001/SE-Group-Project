@@ -432,24 +432,49 @@ class SchoolAssignmentsScreen(BaseScreen):
         assignments_list = self.ids.assignments_list
         assignments_list.clear_widgets() #clear previous assignments
 
+
         for assignment in assignments:
             assignment_id, content, creator, classid, deadline = assignment
 
             #Bold the variable names & have assignment_id and classid on the same line
             assignment_text = f"[b]ID:[/b] {assignment_id}  |  [b]Class:[/b] {classid}\n[b]Content:[/b] {content}\n[b]Deadline:[/b] {deadline}"
 
+            assignment_layout = BoxLayout(orientation='horizontal', size_hint_y=None, height=dp(40))
+
             #Create a Button for assignments in order to be able to submit work
             #markup allows for Bold feature of texts
             assignment_button = Button(
                 text = assignment_text,
                 size_hint_y = None,
-                height = dp(80),
+                height = dp(30),
                 markup = True,
                 on_release = lambda assignment_button, a=assignment: self.open_assignment_details(a)
             )
 
-            #Add assignment button to the assignment list
-            assignments_list.add_widget(assignment_button)
+            #Create a button in order to be able to delete assignments
+            assignment_deletion = Button(
+                text = 'Delete',
+                size_hint_y = None,
+                height = dp(30),
+                on_release = lambda assignment_deletion, a=assignment: self.delete_assignment(a)
+            )
+
+            #Create a button in order to change screens to grading assignments screen
+            assignment_grading = Button(
+                text = 'Grade',
+                size_hint_y = None,
+                height = dp(30),
+                on_release = lambda assignment_grading, a=assignment: self.open_grading_screen(a)
+            )
+
+            #Add assignment, deletion and grading button to the assignment horizontal layout
+            assignment_layout.add_widget(assignment_button)
+            assignment_layout.add_widget(assignment_deletion)
+            assignment_layout.add_widget(assignment_grading)
+
+            #Add assignments horizontal button layout to assignments_list
+            assignments_list.add_widget(assignment_layout)
+
 
     def open_assignment_details(self, assignment):
         """
@@ -459,7 +484,27 @@ class SchoolAssignmentsScreen(BaseScreen):
         app.assignment_data = assignment
         app.root.current = 'assignment_details'
 
+    def delete_assignment(self, assignment_id):
+        """
+        Delete any assignment created
+        """
+        app = App.get_running_app()
 
+        #calls the database function delete_assignment to delete an assignment created using the id
+        database.delete_assignment(assignment_id)
+
+        #refresh assignment list
+        self.display_assignments(app.current_class)
+
+        app.root.current = 'assignment_details'
+
+    def open_grading_screen(self, assignment):
+        """
+        Open the AssignmentGradingScreen by clicking the button
+        """
+        app = App.get_running_app()
+        app.assignment_data = assignment
+        app.root.current = 'grade_assignment'
 
 class AssignmentSubmissionScreen(BaseScreen):
     """
@@ -474,12 +519,12 @@ class AssignmentSubmissionScreen(BaseScreen):
         self.ids.assignment_content.text = f"Content {content}"
         self.ids.assignment_deadline.text = f"Deadline {deadline}"
 
-    def submit_assignment(self):
+    def submit_assignment(self, assignment_id=None):
         #where user can submit assignment
         submission_content = self.ids.submission_content.text.strip() #strip() is used to make sure an empty submission isn't made
         app = App.get_running_app()
 
-        assignment_id = app.assignment_data[0] #getting the assignment id
+        database.get_assignment_id() #getting the assignment id
         submission_creator = app.current_user #get current users name
 
         if submission_content:
@@ -503,19 +548,19 @@ class AddAssignmentScreen(BaseScreen):
     """
     def create_assignment(self):
         content = self.ids.assignment_content.text
-        creator = self.ids.assignment_creator.text
-        classid = self.ids.assignment_class.text
         deadline = self.ids.assignment_deadline.text
+        title = self.ids.assignment_title.text
+        time = self.ids.assignment_time.text
 
-        if content and creator and classid and deadline:
-            database.insert_assignments(content, creator, classid, deadline)
+        if content and deadline and title and time:
+            database.insert_assignments(content, deadline, title, time)
             print("Assignment added successfully!")
 
             #clear input fields so if user wants to add another assignment the field is empty
             self.ids.assignment_content.text = ""
-            self.ids.assignment_creator.text = ""
-            self.ids.assignment_class.text = ""
             self.ids.assignment_deadline.text = ""
+            self.ids.assignment_title.text = ""
+            self.ids.assignment_time.text = ""
 
             # Navigate back to the assignments screen
             App.get_running_app().root.current = "school_assignments"
@@ -523,6 +568,30 @@ class AddAssignmentScreen(BaseScreen):
         else:
             print("Please fill in all fields.")
 
+class AssignmentGradingScreen(BaseScreen):
+    def on_enter(self):
+        app = App.get_running_app()
+        content, classid, assignment_id = app.assignment_data
+
+        self.ids.assignment_title.text = f"Assignment {assignment_id}"
+        self.ids.assignment_content.text = f"Content {content}"
+
+    def submit_grading(self):
+        #where teachers can submit grades for work submissions
+
+        grade = self.ids.assignment_grade.text.strip() #no empty value entered
+        feedback = self.ids.assignment_feedback.text.strip()  # no empty value entered
+        app = App.get_running_app()
+
+        database.get_assignment_id()
+
+        if grade and feedback:
+            database.insert_feedback(grade, feedback)
+
+            print("Grading submitted successfully")
+
+        else:
+            print("Please enter a grade and feedback")
 
 
 
@@ -602,6 +671,9 @@ class KomodoHubApp(App):
         self.sm.add_widget(SchoolScreen(name="school"))
         self.sm.add_widget(ClassContentScreen(name="school_content"))
         self.sm.add_widget(SchoolAssignmentsScreen(name="school_assignments"))
+        self.sm.add_widget(AddAssignmentScreen(name="add_assignment"))
+        self.sm.add_widget(AssignmentSubmissionScreen(name="submit_assignment"))
+        self.sm.add_widget(AssignmentGradingScreen(name="grade_assignment"))
         self.sm.add_widget(SchoolGameScreen(name="school_game"))
 
         self.sm.add_widget(OrganisationsScreen(name='organisations'))
