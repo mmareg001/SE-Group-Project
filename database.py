@@ -22,7 +22,7 @@ def get_user_info(username):
     """
     Retrieves user information from the database.
     """
-    query = "SELECT password, encrypted_aes, rsa_key, org_type, user_type, user_class FROM user_info WHERE username = ?"
+    query = "SELECT password, encrypted_aes, rsa_key, org_type, user_type, user_class, user_org FROM user_info WHERE username = ?"
     return execute_query(query, (username,), fetch_one=True)
 
 def get_organisations():
@@ -171,37 +171,29 @@ def delete_organisation(org_id):
     """
     Deletes an organisation from the database.
     """
-    query = "DELETE FROM Organisations WHERE organisation_id = ?"
+    query = "DELETE FROM organisations WHERE organisation_id = ?"
     execute_query(query, (org_id,))
 
 def delete_user(user_id):
     """
     Deletes a user from the database.
     """
-    query = "DELETE FROM Users WHERE user_id = ?"
+    query = "DELETE FROM user_info WHERE user_id = ?"
     execute_query(query, (user_id,))
 
 def promote_user(user_id, role):
     """
     Promotes a user to a specified role.
     """
-    query = "UPDATE Users SET role = ? WHERE user_id = ?"
+    query = "UPDATE user_info SET role = ? WHERE user_id = ?"
     execute_query(query, (role, user_id))
 
-def update_organisation_info(org_id, new_name, new_address):
-    """
-    Updates the organisation's information.
-    """
-    query = ("UPDATE Organisations SET name = ?, address = ? "
-             "WHERE organisation_id = ?")
-    execute_query(query, (new_name, new_address, org_id))
-
-def reset_user_password(user_id, new_password):
+def reset_password(username, new_password):
     """
     Resets a user's password in the database.
     """
-    query = "UPDATE Users SET password = ? WHERE user_id = ?"
-    execute_query(query, (new_password, user_id))
+    query = "UPDATE user_info SET password = ? WHERE username = ?"
+    execute_query(query, (new_password, username))
 
 def move_student_class(student_id, new_class_id):
     """
@@ -215,20 +207,21 @@ def get_org_type(org_name):
     return execute_query(query, (org_name,), fetch_one=True)
 
 def get_org_users(org_id):
-    query = "SELECT * FROM user_info WHERE user_org = ?"
+    query = "SELECT user_id, username, user_type, user_org, user_class FROM user_info WHERE user_org = ?"
     return execute_query(query, (org_id,))
 
 def update_user_type(user_id, new_type):
     query = "UPDATE user_info SET user_type = ? WHERE user_id = ?"
     execute_query(query, (new_type, user_id))
 
-def reset_password(user_id, new_password):
-    query = "UPDATE user_info SET password = ? WHERE user_id = ?"
-    execute_query(query, (new_password, user_id))
-
 def get_all_users():
-    query = "SELECT user_id, username, user_type, user_org, user_class, encrypted_aes, rsa_key FROM user_info"
+    query = "SELECT user_id, username, user_type, user_org, user_class FROM user_info"
     return execute_query(query)
+
+def get_encryption_keys(username):
+    query = "SELECT encrypted_aes, rsa_key FROM user_info WHERE username = ?"
+    params = (username,)
+    return execute_query(query, params, fetch_one=True)
 
 def get_org_rows():
     query = "SELECT * FROM Organisations"

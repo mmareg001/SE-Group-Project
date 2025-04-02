@@ -57,9 +57,10 @@
             pos: self.pos
             size: self.size
 
-<UsersConsole>: #Creates grid for user console
+<UsersConsole>:
     BoxLayout:
         orientation: "vertical"
+        padding: 0, 0, 0, '60dp'
 
         GridLayout:
             size_hint: 1, None
@@ -98,12 +99,23 @@
                     multiselect: True
                     touch_multiselect: True
 
+        BoxLayout:
+            orientation: "horizontal"
+            size_hint_y: None
+            height: 30
+            Button:
+                text: "Generate Codes"
+                on_release: root.show_code_popup()
+
+
+
+
 
 <OrgConsole>:
     BoxLayout:
         orientation: "vertical"
         spacing: 10
-        padding: 10
+        padding: 0, 0, 0, '60dp'  # Add bottom padding
 
         GridLayout:
             size_hint: 1, None
@@ -122,13 +134,15 @@
             orientation: "vertical"
             RecycleView:
                 id: rec_view
+                size_hint_y:  0.8
+                pos_hint: {'top': 0.95}
                 viewclass: 'OrgSelectableButton'
                 data: [{'text': str(x), 'row_id': int(i / 3), 'col_id': i % 3} for i, x in enumerate(root.data_items)]
                 SelectableRecycleGridLayout:
                     cols: 3
                     default_size: None, dp(26)
                     default_size_hint: 1, None
-                    size_hint_y: None
+                    size_hint_y: 0.8
                     height: self.minimum_height
                     orientation: 'lr-tb'
                     multiselect: True

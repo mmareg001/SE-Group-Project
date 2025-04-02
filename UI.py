@@ -131,7 +131,7 @@ class LoginScreen(BaseScreen):
         result = database.get_user_info(username)
         # If a match for the username is found, check if the password is correct
         if result:
-            stored_password, encrypted_aes, rsa_key, org_type, user_type, user_class = result
+            stored_password, encrypted_aes, rsa_key, org_type, user_type, user_class, user_org = result
             encryptor = Encryption.HybridEncryptor(encrypted_aes, rsa_key)
             decrypted_password = encryptor.decrypt_aes(stored_password)
 
