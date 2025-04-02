@@ -1,6 +1,5 @@
 <AdminBaseScreen>:
     FloatLayout:
-
         # Bottom navigation bar
         BoxLayout:
             orientation: 'horizontal'
@@ -9,10 +8,13 @@
             pos_hint: {'x': 0, 'y': 0}
 
             DashboardButton:
-                text: 'Dashboard'
                 id: dashboard_button
+                text: 'Dashboard'
+                opacity: 0
+                disabled: True
+
             OrgButton:
                 id: org_button
                 text: 'Edit Organization'
-                opacity: 0  
-                disabled: True 
+                opacity: 0
+                disabled: True

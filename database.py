@@ -233,6 +233,3 @@ def get_all_users():
 def get_org_rows():
     query = "SELECT * FROM Organisations"
     return execute_query(query)
-
-print(get_all_users())
-print(get_org_users("R9m2"))

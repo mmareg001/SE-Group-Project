@@ -17,8 +17,12 @@ import Encryption
 import database
 
 #Fetch user_info and organisations table
-
-loaded_org_rows = database.get_org_rows()
+connection = sqlite3.connect("project_database.db")
+cursor = connection.cursor()
+cursor.execute("SELECT user_id, username, user_org, user_class, password FROM user_info")
+loaded_db_rows = cursor.fetchall()
+cursor.execute("SELECT * FROM organisations")
+loaded_org_rows = cursor.fetchall()
 
 # Load all .kv files from the UI_Menus directory
 for file in os.listdir("UI_Menus"):
@@ -30,7 +34,7 @@ class AdminBaseScreen(Screen):
     def on_enter(self):
         app = App.get_running_app()
         if app.current_user_type == "komodo_admin":    #Change this to komodo_admin after login fix
-            self.ids.org_button.opacity = 1  
+            self.ids.org_button.opacity = 1
             self.ids.org_button.disabled = False
         if app.current_user_type in ["komodo_admin", "org_admin", "org_leader"]:
             self.ids.dashboard_button.opacity = 1
@@ -38,7 +42,7 @@ class AdminBaseScreen(Screen):
         else:
             self.ids.dashboard_button.opacity = 0
             self.ids.dashboard_button.disabled = True
-            self.ids.org_button.opacity = 0  
+            self.ids.org_button.opacity = 0
             self.ids.org_button.disabled = True
 
     class OrgButton(Button):
@@ -72,7 +76,7 @@ class TextInputPopup(Popup): #For user edit
 class OrgInputPopup(Popup): #For Org edit
     def __init__(self, parent, **kwargs):
         super(OrgInputPopup, self).__init__(**kwargs)
-        self.obj = parent  
+        self.obj = parent
 
         #Creates structure of popup
         layout = BoxLayout(orientation='vertical')
@@ -104,7 +108,7 @@ class OrgInputPopup(Popup): #For Org edit
             print("Cannot add org type") # better error handling [fix]
 
         self.dismiss()
-      
+
 class SelectableRecycleGridLayout(FocusBehavior, LayoutSelectionBehavior, RecycleGridLayout):
     ''' Adds selection and focus behaviour to the view. '''
 
@@ -159,7 +163,7 @@ class UserSelectableButton(RecycleDataViewBehavior, Button): #For user dashboard
         else:
             cursor.execute(f"UPDATE user_info SET {col_name} = '{txt}' WHERE user_id = {db_id}")
             connection.commit()
-            
+
 class OrgSelectableButton(RecycleDataViewBehavior, Button): #For org dashoard
     """ Add selection support to the Button """
     index = None
@@ -215,7 +219,7 @@ class OrgSelectableButton(RecycleDataViewBehavior, Button): #For org dashoard
             # noinspection SqlInjection
             cursor.execute(f"UPDATE organisations SET {col_name} = '{txt}' WHERE org_id = {db_id}")
             connection.commit()
-        
+
 class LoginScreen(AdminBaseScreen):
     def validate_login(self):
         """
@@ -291,96 +295,78 @@ class RegisterScreen(AdminBaseScreen):
                 komodoHubAppAdmin.sm.current = 'login'
         except Exception as e:
             self.ids.register_message.text = str(e)
-            
+
 class UsersConsole(AdminBaseScreen, BoxLayout):
     """ RecycleView"""
     data_items = ListProperty([])
 
-    def on_enter(self):
-        self.load_users()
+    def __init__(self, **kwargs):
+        """ init RV """
+        super(UsersConsole, self).__init__(**kwargs)
+        self.get_users()
 
-    def load_users(self):
+    def get_users(self):
+        """ load user data into data_items attribute AE: cID should be the primary key of the Callbacks table """
+
         app = App.get_running_app()
-        self.data_items = []
+        # create data_items
+        for row in loaded_db_rows:
+            # Theres problay a better way to do this ;; [optimize]
+            if app.current_user_type == 'komodo_admin':
+                for index, col in enumerate(row):
+                        if index == 4:
+                            self.data_items.append('redacted')
+                        else:
+                            self.data_items.append(col)
+            else:
+                # if (row[0] == current_app.current_user_org) and (row[1] == app.current_user_class) : [fix]
+                # I can't get the current user_org.
+                # Not sure how app is handled.
+                for index, col in enumerate(row):
+                    if index == 4:
+                        self.data_items.append('redacted')
+                    else:
+                        self.data_items.append(col)
 
-        # Get current org ID for non-komodo admins
-        org_id = None
-        if app.current_user_type in ['org_admin', 'org_leader']:
-            cursor.execute("SELECT user_org FROM user_info WHERE username=?", (app.current_user,))
-            result = cursor.fetchone()
-            if result:
-                org_id = result[0]
-
-        # Fetch appropriate users
-        if app.current_user_type == 'komodo_admin':
-            result = database.get_all_users()
-        else:
-            result = database.get_org_users(org_id)
-        # Convert tuple results to dictionary format
-        users = []
-        for row in result:
-            users.append({
-                'id': row[0],
-                'username': row[1],
-                'org': row[2],
-                'class': row[3],
-                'type': row[4]
-            })
-
-        # Populate data_items
-        for user in users:
-            self.data_items.extend([
-                str(user['id']),
-                user['username'],
-                user['org'],
-                user['class'] if user['class'] else '',  # Handle None values
-                user['type'],
-                '********'  # Masked password
-            ])
-
-        # Force refresh if RecycleView exists
-        if hasattr(self, 'ids') and 'rv' in self.ids:
-            self.ids.rv.refresh_from_data()
-                
 class OrgConsole(AdminBaseScreen, BoxLayout):
     data_items = ListProperty([])
-    
+
     def __init__(self, **kwargs):
         """ init RV """
         super(OrgConsole, self).__init__(**kwargs)
-        self.orientation = 'vertical' 
+        self.orientation = 'vertical'
         self.get_org()
-        self.add_new_org() 
-                
+        self.add_new_org()
+
     def get_org(self):
         for row in loaded_org_rows:
             for col in row:
                 self.data_items.append(col)
-    
+
     def add_new_org(self):
-        btn = Button(text="Add New organization", 
-                     size_hint_y=None, 
+        btn = Button(text="Add New organization",
+                     size_hint_y=None,
                      height=40,
                      padding=[10, 20])
         btn.pos_hint = {'center_x': 0.5, 'center_y': 0.12}
         btn.bind(on_press=self.open_popup)
         self.add_widget(btn)
-        
+
     def open_popup(self, instance):
         popup = OrgInputPopup(self)
         popup.open()
-        
+
     def add_changes(self, org_id, org_name, org_type):
         if org_type in ['school', 'community', 'komodo']:
             cursor.execute(f"INSERT INTO organisations (org_id, org_name, org_type) VALUES ('{org_id}', '{org_name}', '{org_type}')")
             connection.commit()
             self.data_items.append(org_id)
             self.data_items.append(org_name)
-            self.data_items.append(org_type)          
-            
+            self.data_items.append(org_type)
+
         else:
             print("Org type error")
-                
+
 class KomodoHubAppAdmin(App):
     def build(self):
         self.sm = ScreenManager()
@@ -398,10 +384,4 @@ if __name__ == "__main__":
     komodoHubAppAdmin = KomodoHubAppAdmin()
     komodoHubAppAdmin.run()
 
-  
-# Admin Version
-# Dashboard for Org admin and Super admin (Dashboard Screen)
-# For Org admin, they can manage users in their org and reset passwords (User Management Screen)-
-# school admins can change classes of students and teachers (Class Management Screen)-
-# For Super admin, they can manage all users and orgs, they can also create new orgs and delete orgs, they can make org leaders (Org Management Screen)
-# Org leaders have the same permissions as org admins but can also promote other users to admin, can't be demoted or deleted (Org Leader Management Screen)
+

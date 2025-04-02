@@ -57,46 +57,53 @@
             pos: self.pos
             size: self.size
 
-<UsersConsole>:
+<UsersConsole>: #Creates grid for user console
     BoxLayout:
         orientation: "vertical"
 
         GridLayout:
-            cols: 6
+            size_hint: 1, None
             size_hint_y: None
-            height: dp(40)
-            spacing: dp(5)
+            height: 25
+            cols: 6
 
             Label:
                 text: "ID"
             Label:
                 text: "Username"
             Label:
-                text: "Organization"
+                text: "User Type"
+            Label:
+                text: "Org ID"
             Label:
                 text: "Class"
             Label:
-                text: "Type"
-            Label:
                 text: "Password"
 
-        RecycleView:
-            id: rv
-            viewclass: 'UserSelectableButton'
-            data: [{'text': str(x), 'row_id': i//6, 'col_id': i%6} for i, x in enumerate(root.data_items)]
+        BoxLayout:
+            RecycleView:
+                id: rec_view
+                size_hint_y:  0.8
+                pos_hint: {'top': 0.95}
+                viewclass: 'UserSelectableButton'
+                data: [{'text': str(x), 'row_id': int(i / 5), 'col_id': i % 5} for i, x in enumerate(root.data_items)]
+                #data: root.data_items
+                SelectableRecycleGridLayout:
+                    cols: 6
+                    default_size: None, dp(26)
+                    default_size_hint: 1, None
+                    size_hint_y: None
+                    height: self.minimum_height
+                    orientation: 'lr-tb'
+                    multiselect: True
+                    touch_multiselect: True
 
-            SelectableRecycleGridLayout:
-                cols: 6
-                default_size: (None, dp(40))
-                default_size_hint: (1, None)
-                size_hint_y: None
-                height: self.minimum_height
-                spacing: dp(5)
 
-
-<OrgConsole>: #Creates grid for org console
+<OrgConsole>:
     BoxLayout:
         orientation: "vertical"
+        spacing: 10
+        padding: 10
 
         GridLayout:
             size_hint: 1, None
@@ -112,13 +119,11 @@
                 text: "organization Type"
 
         BoxLayout:
+            orientation: "vertical"
             RecycleView:
                 id: rec_view
-                size_hint_y:  0.8
-                pos_hint: {'top': 0.95}
                 viewclass: 'OrgSelectableButton'
                 data: [{'text': str(x), 'row_id': int(i / 3), 'col_id': i % 3} for i, x in enumerate(root.data_items)]
-                #data: root.data_items
                 SelectableRecycleGridLayout:
                     cols: 3
                     default_size: None, dp(26)
