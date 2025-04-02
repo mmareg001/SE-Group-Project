@@ -105,8 +105,10 @@ def delete_assignment(assignment_id):
     """
     Delete a specific assignment from the database
     """
+    if isinstance(assignment_id, tuple):
+        assignment_id = assignment_id[0]
     query = "DELETE FROM schl_assignments WHERE assignment_id = ?"
-    return execute_query(query, (assignment_id,))
+    execute_query(query, (assignment_id,))
 
 def insert_submission(assignment_id, submission_creator, submission_content):
     """

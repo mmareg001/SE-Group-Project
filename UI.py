@@ -577,7 +577,7 @@ class SchoolAssignmentsScreen(BaseScreen):
         #refresh assignment list
         self.display_assignments(app.current_class)
 
-        app.root.current = 'assignment_details'
+        app.root.current = 'school_assignments'
 
     def open_grading_screen(self, assignment):
         """
@@ -653,12 +653,6 @@ class AddAssignmentScreen(BaseScreen):
             print("Please fill in all fields.")
 
 class AssignmentGradingScreen(BaseScreen):
-    def on_enter(self):
-        app = App.get_running_app()
-        content, classid, assignment_id = app.assignment_data
-
-        self.ids.assignment_title.text = f"Assignment {assignment_id}"
-        self.ids.assignment_content.text = f"Content {content}"
 
     def submit_grading(self):
         #where teachers can submit grades for work submissions
@@ -671,6 +665,9 @@ class AssignmentGradingScreen(BaseScreen):
 
         if grade and feedback:
             database.insert_feedback(grade, feedback)
+
+            self.ids.assignment_grade.text = ""
+            self.ids.assignment_feedback.text = ""
 
             print("Grading submitted successfully")
 
