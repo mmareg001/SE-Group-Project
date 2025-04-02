@@ -1,6 +1,6 @@
 <CommunityPostsScreen@BaseScreen>:
     #back arrow
-    Button:
+    BackArrow:
         on_release: app.root.current = 'organisations'
         background_normal: 'Assets/BackArrow.png'
         size_hint: None, None
@@ -12,7 +12,6 @@
             Ellipse:
                 pos: self.pos
                 size: self.size
-
     FloatLayout:
         # Circular Profile Picture Placeholder
         Image:
@@ -27,23 +26,12 @@
                     pos: self.pos
                     size: self.size
 
-        # Bottom navigation bar
-        BoxLayout:
-            size_hint_y: None
-            height: '50dp'
-            pos_hint: {'x': 0, 'y': 0}
-            HomeButton:
-                text: 'Home'
-            Button:
-                text: 'Organisations'
-                on_release: app.root.current = 'organisations'
-            Button:
-                text: 'Report'
-                on_release: app.root.current = 'report'
-            Button:
-                text: 'Libraries'
-                on_release: app.root.current = 'library'
-            Button:
-                text: 'Messages'
-                on_release: app.root.current = 'messages'
+    Posts:
+        id: commPosts
 
+    Button:
+        on_release: app.root.current = 'community_create_post'
+        text: "Post"
+        size_hint_y: None
+        height: 60
+        pos: 0, 60

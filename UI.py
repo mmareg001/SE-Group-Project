@@ -496,8 +496,8 @@ class Posts(RecycleView):
             app = App.get_running_app()
             self.data = []
             self.refresh_from_data()
-
-
+            
+          
         def reload(self):
             app = App.get_running_app()
             if(app.current_org_type == "school"):
@@ -505,10 +505,11 @@ class Posts(RecycleView):
             else:
                 org_id = database.get_org_id(app.current_org)[0]
             #print(org_id)
-            newData = database.get_community_posts(org_id)[::-1]
+            newData = database.get_community_posts(org_id)
             self.data = []
-            for i in newData:
-                self.data.append({"username": i[0], "message": i[1]})
+            if newData:
+                for i in newData[::-1]:
+                    self.data.append({"username": i[0], "message": i[1]})
             self.refresh_from_data()
 
 class Post(BoxLayout, RecycleDataViewBehavior):
@@ -727,21 +728,29 @@ class CommunityPostsScreen(BaseScreen):
 
 class CommunityCreatePostScreen(BaseScreen):
     def create_post(self, text):
+        if len(text) > 0:
+            app = App.get_running_app()
+            if(app.current_org_type == "school"):
+                org_id = database.get_user_org(app.current_user)
+            else:
+                org_id = database.get_org_id(app.current_org)[0]
+
+            print(org_id, text, app.current_user)
+
+            database.insert_community_post(org_id, text, app.current_user)
+
+            if(app.current_org_type == "school"):
+                komodoHubApp.sm.current = 'school_content'
+            else:
+                komodoHubApp.sm.current = 'community_posts'
+
+    def decide_post_return(self):
         app = App.get_running_app()
-        if(app.current_org_type == "school"):
-            org_id = database.get_user_org(app.current_user)
-        else:
-            org_id = database.get_org_id(app.current_org)[0]
-
-        #print(org_id, text, app.current_user)
-
-        database.insert_community_post(org_id, text, app.current_user)
-
         if(app.current_org_type == "school"):
             komodoHubApp.sm.current = 'school_content'
         else:
             komodoHubApp.sm.current = 'community_posts'
-
+        
 
 class SchoolGameScreen(BaseScreen):
     pass
@@ -770,41 +779,15 @@ Dashboard screen
 School management screen
 """
 
-# Teacher Version
-# Same as the student but assignments link to a different screen
-# Assignments screen will allow to create new assignment (Create Assignment Screen, dont create just link)
-# Assignments screen will allow to view all assignments (View Assignments Screen)
-# View Assignments Screen will allow to view submissions for assignments (View Submissions Screen)
-# View Submissions Screen will allow to view individual submissions (View Submission Screen)
-# View Submission Screen will allow to grade the submission (Grade Submission Screen)
-
-# Admin Version
-# Dashboard for Org admin and Super admin (Dashboard Screen)
-# For Org admin, they can manage users in their org and reset passwords, also for school admins they can change classes
-# of students and teachers (User Management Screen) (Class Management Screen)
-# For Super admin, they can manage all users and orgs, they can also create new orgs and delete orgs, they can make org leaders (Org Management Screen)
-# Org leaders have the same permissions as org admins but can also promote other users to admin, can't be demoted or deleted (Org Leader Management Screen)
-
-# Basic Menu
-# School Assignments Page Functionality
-# School Game Page Functionality (leave for now)
-# School Content Page Functionality
-# Community Posts Page Functionality
-# Community Create Post Page Functionality
-# Fix Register Page for new user_types (Student, Teacher, Admin, Super Admin)
-
-# Kale Tasks
-# Register Page
-# School Assignments Page
-# Create Assignment Page
 class KomodoHubApp(App):
     def build(self):
         self.sm = ScreenManager()
-        self.current_org_type = "school"
-        self.current_org = "L3Zk"
-        self.current_user = "Kale"
-        self.current_user_type = "teacher"
-        self.current_class = "AC41"
+        self.current_org_type = None
+        self.current_org = None
+        self.current_user = None
+        self.current_user_type = None
+        self.current_class = None
+
         self.sm.add_widget(LoginScreen(name="login"))
         self.sm.add_widget(RegisterScreen(name="register"))
         self.sm.add_widget(HomeScreen(name="home"))

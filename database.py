@@ -80,83 +80,31 @@ def get_org_id(org_name):
     query = "SELECT org_id FROM organisations WHERE org_name = ?"
     return execute_query(query, (org_name,), fetch_one=True)
 
-def get_assignment_id(assignment_id):
-    query = "SELECT assignment_id FROM schl_assignments WHERE assignment_id = ?"
-    return execute_query(query, (assignment_id,), fetch_one=True)
+def get_org_type(org_name):
+    query = "SELECT org_type FROM organisations WHERE org_name = ?"
+    return execute_query(query, (org_name,), fetch_one=True)[0]
 
-def insert_assignments(content, deadline, title, time, current_user, class_id):
+def get_user_org(username):
     """
-    Insert assignment information into the database
+    Retrieves user organization from the database.
     """
-    query = ("INSERT INTO schl_assignments (assignment_content, "
-             "assignment_deadline, assignment_title, assignment_creator, assignment_class) VALUES (?, ?, ?, ?, ?)")
-    params = (content, (deadline + " " + time), title, current_user, class_id)
+    query = "SELECT user_org FROM user_info WHERE username = ?"
+    return execute_query(query, (username,), fetch_one=True)[0]
+
+def get_community_posts(org_id):
+    """
+    retrieves all posts from a given community/school
+    """
+    query = "SELECT post_creator, post_content, post_date FROM comm_posts WHERE comm_id = ?"
+    return execute_query(query, (org_id,))
+
+def insert_community_post(organisation, content, sender):
+    """
+    Inserts a community post into the database. With the current date and time.
+    """
+    query = ("INSERT INTO comm_posts (comm_id, post_content, post_creator, post_date) VALUES (?, ?, ?, ?)")
+    params = (organisation, content, sender, datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
     execute_query(query, params)
-
-
-def get_class_assignments(class_id):
-    """
-    Retrieve assignment from database for specific class
-    """
-    query = "SELECT * FROM schl_assignments WHERE assignment_class = ? ORDER BY assignment_deadline ASC"
-    return execute_query(query, (class_id,))
-
-def delete_assignment(assignment_id):
-    """
-    Delete a specific assignment from the database
-    """
-    query = "DELETE FROM schl_assignments WHERE assignment_id = ?"
-    return execute_query(query, (assignment_id,))
-
-def insert_submission(assignment_id, submission_creator, submission_content):
-    """
-    Insert submission information into the database
-    """
-    query = ("INSERT INTO schl_submissions (submission_assi, submission_contents, submission_creator, "
-             "submission_time) VALUES (?, ?, ?, ?)")
-    params = (assignment_id, submission_content, submission_creator, datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
-    execute_query(query, params)
-
-def insert_feedback(grade, feedback):
-    """
-    Insert feedback information into the database
-    """
-    query = ("INSERT INTO schl_feedback (feedback_submission, feedback_content, feedback_time) VALUES (?, ?, ?)")
-    params = (grade, feedback, datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
-    execute_query(query, params)
-
-def get_teacher(current_user):
-    """
-    Retrieves the teacher of a student from the database
-    """
-    query = "SELECT u2.username FROM user_info u1 JOIN user_info u2 ON u1.user_class = u2.user_class WHERE u1.username = ? AND u2.user_type = 'teacher'"
-    params = (current_user,)
-    return execute_query(query, params)
-
-def get_students(current_user):
-    """
-    Retrieves the students of a teacher from the database
-    """
-    query = "SELECT u2.username FROM user_info u1 JOIN user_info u2 ON u1.user_class = u2.user_class WHERE u1.username = ? AND u2.user_type = 'student'"
-    params = (current_user,)
-    return execute_query(query, params)
-
-def get_org_admins(current_user):
-    """
-    Retrieves the admins of the current users org from the database
-    """
-    query = "SELECT username, user_type FROM user_info WHERE user_type IN ('org_admin', 'org_leader') AND org_name = (SELECT org_name FROM user_info WHERE username = ?)"
-    params = (current_user,)
-    return execute_query(query, params)
-
-# Create Organisation
-# Delete Organisation
-# Delete user
-# Promote User to Amin/Owner/Teacher
-# Change Organisation Information
-# Reset User Password
-# Move Student's Class
-# And others
 
 def create_organisation(org_name, address):
     """
