@@ -80,6 +80,34 @@ def get_org_id(org_name):
     query = "SELECT org_id FROM organisations WHERE org_name = ?"
     return execute_query(query, (org_name,), fetch_one=True)
 
+def get_org_type(org_name):
+    query = "SELECT org_type FROM organisations WHERE org_name = ?"
+    return execute_query(query, (org_name,), fetch_one=True)[0]
+
+def get_user_org(username):
+    """
+    Retrieves user organization from the database.
+    """
+    query = "SELECT user_org FROM user_info WHERE username = ?"
+    return execute_query(query, (username,), fetch_one=True)[0]
+
+def get_community_posts(org_id):
+    """
+    retrieves all posts from a given community/school
+    """
+    query = "SELECT post_creator, post_content, post_date FROM comm_posts WHERE comm_id = ?"
+    return execute_query(query, (org_id,))
+
+def insert_community_post(organisation, content, sender):
+    """
+    Inserts a community post into the database. With the current date and time.
+    """
+    query = ("INSERT INTO comm_posts (comm_id, post_content, post_creator, post_date) VALUES (?, ?, ?, ?)")
+    params = (organisation, content, sender, datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+    execute_query(query, params)
+
+
+
 # Create Organisation
 # Delete Organisation
 # Delete user

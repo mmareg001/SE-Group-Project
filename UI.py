@@ -425,10 +425,11 @@ class Posts(RecycleView):
             else:
                 org_id = database.get_org_id(app.current_org)[0]
             #print(org_id)
-            newData = database.get_community_posts(org_id)[::-1]
+            newData = database.get_community_posts(org_id)
             self.data = []
-            for i in newData:
-                self.data.append({"username": i[0], "message": i[1]})
+            if newData:
+                for i in newData[::-1]:
+                    self.data.append({"username": i[0], "message": i[1]})
             self.refresh_from_data()
 
 class Post(BoxLayout, RecycleDataViewBehavior):
@@ -458,16 +459,24 @@ class CommunityPostsScreen(BaseScreen):
 
 class CommunityCreatePostScreen(BaseScreen):
     def create_post(self, text):
+        if len(text) > 0:
+            app = App.get_running_app()
+            if(app.current_org_type == "school"):
+                org_id = database.get_user_org(app.current_user)
+            else:
+                org_id = database.get_org_id(app.current_org)[0]
+        
+            print(org_id, text, app.current_user)
+        
+            database.insert_community_post(org_id, text, app.current_user)
+        
+            if(app.current_org_type == "school"):
+                komodoHubApp.sm.current = 'school_content'
+            else:
+                komodoHubApp.sm.current = 'community_posts'
+                
+    def decide_post_return(self):
         app = App.get_running_app()
-        if(app.current_org_type == "school"):
-            org_id = database.get_user_org(app.current_user)
-        else:
-            org_id = database.get_org_id(app.current_org)[0]
-        
-        #print(org_id, text, app.current_user)
-        
-        database.insert_community_post(org_id, text, app.current_user)
-        
         if(app.current_org_type == "school"):
             komodoHubApp.sm.current = 'school_content'
         else:
@@ -485,6 +494,7 @@ class HomeScreen(BaseScreen):
 
 class BackArrow(Button):
     pass
+    
 """
 Organisation management screen
 User management screen

@@ -1,17 +1,15 @@
 <CommunityCreatePostScreen>:
     name: 'community_create_post'
 
+    BackArrow:
+        on_release: root.decide_post_return()
+
     BoxLayout:
         orientation: 'vertical'
         padding: 20
         spacing: 20
 
         # Back Arrow Button
-        Button:
-            text: '← Back'
-            size_hint_y: None
-            height: 50
-            on_release: app.root.current = 'community_posts'
 
         Label:
             text: "Create a Post"
@@ -29,8 +27,9 @@
                 height: 300
                 multiline: True
 
-        Button:
-            text: "Post"
-            size_hint_y: None
-            height: 50
-            on_release: app.create_community_post(post_input.text)
+    Button:
+        text: "Post"
+        size_hint_y: None
+        height: 60
+        pos: 0, 60
+        on_release: root.create_post(post_input.text)
