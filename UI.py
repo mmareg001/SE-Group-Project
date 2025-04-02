@@ -9,6 +9,9 @@ from kivy.uix.button import Button
 from kivy.uix.label import Label
 from kivy.uix.image import Image
 from kivy.uix.widget import Widget
+from kivy.uix.floatlayout import FloatLayout
+from kivy.uix.popup import Popup
+from kivy.uix.filechooser import FileChooserListView
 from kivy.uix.recycleview import RecycleView
 from kivy.properties import StringProperty
 from kivy.lang import Builder
@@ -29,6 +32,7 @@ for file in os.listdir("UI_Menus"):
     if file.endswith(".kv"):
         with open(os.path.join("UI_Menus", file), encoding="utf-8") as f:
             Builder.load_string(f.read())
+
 
 class BaseScreen(Screen):
 
@@ -60,6 +64,53 @@ class BaseScreen(Screen):
             else:
                 komodoHubApp.sm.current = 'login'
 
+        def update_profilePic(self):
+            self.image.source = "Profile1.png"
+            self.image.reload()
+
+
+    class ThemeButton(Button):
+        def __init__(self, **kwargs):
+            super(BaseScreen, self).__init__(**kwargs)
+            self.theme = 'light'  # this sets the default theme to light
+
+            # layout and button
+            self.layout = BoxLayout(orientation='vertical')
+            self.toggle_button = Button(
+                text='Switch to Dark Mode',
+                size_hint=(1, 0.1),
+                background_colour=[0.9, 0.9, 0.9, 1],
+                colour=(0, 0, 0, 1)
+            )
+            self.toggle_button.bind(on_press=self.toggle_button)
+
+            self.layout.add_widget(self.toggle_button)
+            self.add_widget(self.layout)
+
+            with self.canvas.before:
+                self.bg_colour = Color(1, 1, 1, 1)
+                self.bg_rect = RoundedRectangle(pos=self.pos, seze=self.size)
+
+            self.bind(pose=self.update_rect, size=self.update_rect)
+
+        def change_theme(self, instance):
+            if self.theme == 'light':
+                self.theme == 'dark'
+                self.bg_colour.rgba = (0.1, 0.1, 0.1, 1)
+                self.toggle_button.background_colour = (0.2, 0.2, 0.2, 1)
+                self.toggle_button.colour = (1, 1, 1, 1)
+                self.toggle_button.text = 'Switch to Light Mode'
+            else:
+                self.theme = 'light'
+                self.bg_colour.rgba(1, 1, 1, 1)
+                self.toggle_button.background_colour = (0.9, 0.9, 0.9, 1)
+                self.toggle_button.colour = (0, 0, 0, 1)
+                self.toggle_button.text = 'Switch to Dark Mode'
+
+        def update_rect(self, *args):
+            self.bg_rect.pos = self.pos
+            self.bg_rect.size = self.size
+
 
 class LoginScreen(BaseScreen):
     def validate_login(self):
@@ -72,11 +123,15 @@ class LoginScreen(BaseScreen):
         username = self.ids.username.text
         password = self.ids.password.text
 
+        PROFILE_PIC_PATH = "Assets/Profile1.jpg"
+        #self.profile_image = Image(size_hint=(None, None), width=400, height=400)
+        #self.layout.add_widget(self.profile_image)
+
         # Check if the username and password match a record in the database
         result = database.get_user_info(username)
         # If a match for the username is found, check if the password is correct
         if result:
-            stored_password, encrypted_aes, rsa_key, org_type, user_type = result
+            stored_password, encrypted_aes, rsa_key, org_type, user_type, user_class, user_org = result
             encryptor = Encryption.HybridEncryptor(encrypted_aes, rsa_key)
             decrypted_password = encryptor.decrypt_aes(stored_password)
 
@@ -85,6 +140,7 @@ class LoginScreen(BaseScreen):
                 app.current_org_type = org_type
                 app.current_user = username
                 app.current_user_type = user_type
+                app.current_class = user_class
                 if org_type == 'school':
                     komodoHubApp.sm.current = 'school'
                 else:
@@ -93,6 +149,10 @@ class LoginScreen(BaseScreen):
                 self.ids.login_message.text = "Incorrect password!"
         else:
             self.ids.login_message.text = "User not found!"
+
+            if result:
+                if os.path.exists(PROFILE_PIC_PATH):
+                    self.profile_image.source = PROFILE_PIC_PATH
 
 class RegisterScreen(BaseScreen):
     def validate_register(self):
@@ -396,13 +456,33 @@ class ContactsScreen(BaseScreen):
                 if app.current_org_type != result[1]:
                     self.ids.user_error_message.text = 'You cannot message a ' + result[1] + ' account.'
                 else:
+                    if app.current_user_type == 'teacher':
+                        if new_contact not in database.get_students(app.current_user) or new_contact not in database.get_org_admins(app.current_user):
+                            self.ids.user_error_message.text = 'This student is not in your class.'
+                    if app.current_user_type == 'standard':
+                        if new_contact not in database.get_teacher(app.current_user):
+                            self.ids.user_error_message.text = 'This teacher is not in your class.'
                     app.current_contact = new_contact
                     komodoHubApp.sm.current = 'messages'
             else:
                 self.ids.user_error_message.text = 'User not found!'
 
 class ReportScreen(BaseScreen):
-    pass
+
+
+    def open_popup(self):
+        # FileChooser in Popup
+        file_chooser = FileChooserListView()
+        popup_layout = BoxLayout(orientation="vertical")
+        popup_layout.add_widget(file_chooser)
+
+        close_button = Button(text="Close", size_hint_y=0.1)
+        close_button.bind(on_release=lambda x: self.popup.dismiss())
+        popup_layout.add_widget(close_button)
+
+        self.popup = Popup(title="Upload File", content=popup_layout, size_hint=(0.9, 0.9))
+        self.popup.open()
+
 
 class SchoolScreen(BaseScreen):
     pass
@@ -450,7 +530,196 @@ class ClassContentScreen(BaseScreen):
         return super().on_enter(*args)
 
 class SchoolAssignmentsScreen(BaseScreen):
-    pass
+    def on_enter(self):
+        """
+        Screen to load list of assignments for user's class
+        """
+        app = App.get_running_app()
+        user_class = app.current_class
+        self.display_assignments(user_class)
+
+    def display_assignments(self, class_id):
+        #display assignments from database
+        app = App.get_running_app()
+        assignments = database.get_class_assignments(class_id)
+
+        assignments_layout = self.ids.assignment_layout
+        assignments_layout.clear_widgets() #clear previous assignments
+
+
+        for assignment in assignments:
+            assignment_id, content, creator, classid, deadline, title = assignment
+
+            #Bold the variable names & have assignment_id and classid on the same line
+            assignment_text = f"[b]ID:[/b] {assignment_id}  |  [b]Class:[/b] {classid}\n[b]Content:[/b] {content}\n[b]Deadline:[/b] {deadline}"
+
+            assignment_box = BoxLayout(orientation='horizontal', size_hint_y=None, height=dp(50))
+
+            #Create a Button for assignments in order to be able to submit work
+            #markup allows for Bold feature of texts
+            assignment_button = Button(
+                text = assignment_text,
+                size_hint_y = None,
+                size_hint_x=None,
+                height = dp(70),
+                width = dp(530),
+                markup = True,
+                on_release = lambda assignment_button, a=assignment: self.open_assignment_details(a)
+            )
+
+            assignment_box.add_widget(assignment_button)
+
+            if app.current_user_type == 'teacher':
+                #Create a button in order to be able to delete assignments
+                assignment_deletion = Button(
+                    text = 'Delete',
+                    size_hint_y = None,
+                    size_hint_x=None,
+                    height = dp(70),
+                    width = dp(50),
+                    on_release = lambda assignment_deletion, a=assignment: self.delete_assignment(a)
+                )
+
+                #Create a button in order to change screens to grading assignments screen
+                assignment_grading = Button(
+                    text = 'Grade',
+                    size_hint_y = None,
+                    size_hint_x=None,
+                    height = dp(70),
+                    width = dp(50),
+                    on_release = lambda assignment_grading, a=assignment: self.open_grading_screen(a)
+                )
+
+                #Add assignment, deletion and grading button to the assignment horizontal layout
+
+                assignment_box.add_widget(assignment_deletion)
+                assignment_box.add_widget(assignment_grading)
+
+            #Add assignments horizontal button layout to assignments_list
+            assignments_layout.add_widget(assignment_box)
+
+
+    def open_assignment_details(self, assignment):
+        """
+        Retreieve assignment details
+        """
+        app = App.get_running_app()
+        app.assignment_data = assignment
+        app.root.current = 'assignment_details'
+
+    def delete_assignment(self, assignment_id):
+        """
+        Delete any assignment created
+        """
+        app = App.get_running_app()
+
+        #calls the database function delete_assignment to delete an assignment created using the id
+        database.delete_assignment(assignment_id)
+
+        #refresh assignment list
+        self.display_assignments(app.current_class)
+
+        app.root.current = 'assignment_details'
+
+    def open_grading_screen(self, assignment):
+        """
+        Open the AssignmentGradingScreen by clicking the button
+        """
+        app = App.get_running_app()
+        app.assignment_data = assignment
+        app.root.current = 'grade_assignment'
+
+class AssignmentSubmissionScreen(BaseScreen):
+    """
+    Screen where user can submit assignments
+    """
+    def on_enter(self):
+        #load selected assignment details
+        app = App.get_running_app()
+        assignment_id, content, creator, classid, deadline = app.assignment_data
+
+        self.ids.assignment_title.text = f"Assignment {assignment_id}"
+        self.ids.assignment_content.text = f"Content {content}"
+        self.ids.assignment_deadline.text = f"Deadline {deadline}"
+
+    def submit_assignment(self, assignment_id=None):
+        #where user can submit assignment
+        submission_content = self.ids.submission_content.text.strip() #strip() is used to make sure an empty submission isn't made
+        app = App.get_running_app()
+
+        database.get_assignment_id() #getting the assignment id
+        submission_creator = app.current_user #get current users name
+
+        if submission_content:
+
+            #calls the database function insert_submission to save the submission information
+            database.insert_submission(assignment_id, submission_creator, submission_content)
+
+            print("Submission made successfully")
+
+            #clear input field so if user wants to make another submission the field is empty
+            self.ids.submission_content.text = ""
+
+        else:
+            print("Please enter a submission")
+
+
+
+class AddAssignmentScreen(BaseScreen):
+    """
+    Screen where user can create assignments
+    """
+    def create_assignment(self):
+        content = self.ids.assignment_content.text
+        deadline = self.ids.assignment_deadline.text
+        title = self.ids.assignment_title.text
+        time = self.ids.assignment_time.text
+        app = App.get_running_app()
+        current_user = app.current_user
+        class_id = app.current_class
+
+        if content and deadline and title and time:
+            database.insert_assignments(content, deadline, title, time, current_user, class_id)
+            print("Assignment added successfully!")
+
+            #clear input fields so if user wants to add another assignment the field is empty
+            self.ids.assignment_content.text = ""
+            self.ids.assignment_deadline.text = ""
+            self.ids.assignment_title.text = ""
+            self.ids.assignment_time.text = ""
+
+            # Navigate back to the assignments screen
+            App.get_running_app().root.current = "school_assignments"
+
+        else:
+            print("Please fill in all fields.")
+
+class AssignmentGradingScreen(BaseScreen):
+    def on_enter(self):
+        app = App.get_running_app()
+        content, classid, assignment_id = app.assignment_data
+
+        self.ids.assignment_title.text = f"Assignment {assignment_id}"
+        self.ids.assignment_content.text = f"Content {content}"
+
+    def submit_grading(self):
+        #where teachers can submit grades for work submissions
+
+        grade = self.ids.assignment_grade.text.strip() #no empty value entered
+        feedback = self.ids.assignment_feedback.text.strip()  # no empty value entered
+        app = App.get_running_app()
+
+        database.get_assignment_id()
+
+        if grade and feedback:
+            database.insert_feedback(grade, feedback)
+
+            print("Grading submitted successfully")
+
+        else:
+            print("Please enter a grade and feedback")
+
+
 
 class CommunityPostsScreen(BaseScreen):
     def on_pre_enter(self, *args):
@@ -465,16 +734,16 @@ class CommunityCreatePostScreen(BaseScreen):
                 org_id = database.get_user_org(app.current_user)
             else:
                 org_id = database.get_org_id(app.current_org)[0]
-        
+
             print(org_id, text, app.current_user)
-        
+
             database.insert_community_post(org_id, text, app.current_user)
-        
+
             if(app.current_org_type == "school"):
                 komodoHubApp.sm.current = 'school_content'
             else:
                 komodoHubApp.sm.current = 'community_posts'
-                
+
     def decide_post_return(self):
         app = App.get_running_app()
         if(app.current_org_type == "school"):
@@ -487,14 +756,20 @@ class SchoolGameScreen(BaseScreen):
     pass
 
 class AccountPage(BaseScreen):
-    pass
+    def log_out(self):
+        app = App.get_running_app()
+        komodoHubApp.sm.current = 'login'
+        app.current_user = None
+        app.current_org_type = None
+        app.current_class = None
+        app.current_user_type = None
+
 
 class HomeScreen(BaseScreen):
     pass
 
 class BackArrow(Button):
     pass
-    
 """
 Organisation management screen
 User management screen
@@ -504,40 +779,13 @@ Dashboard screen
 School management screen
 """
 
-# Teacher Version
-# Same as the student but assignments link to a different screen
-# Assignments screen will allow to create new assignment (Create Assignment Screen, dont create just link)
-# Assignments screen will allow to view all assignments (View Assignments Screen)
-# View Assignments Screen will allow to view submissions for assignments (View Submissions Screen)
-# View Submissions Screen will allow to view individual submissions (View Submission Screen)
-# View Submission Screen will allow to grade the submission (Grade Submission Screen)
-
-# Admin Version
-# Dashboard for Org admin and Super admin (Dashboard Screen)
-# For Org admin, they can manage users in their org and reset passwords, also for school admins they can change classes
-# of students and teachers (User Management Screen) (Class Management Screen)
-# For Super admin, they can manage all users and orgs, they can also create new orgs and delete orgs, they can make org leaders (Org Management Screen)
-# Org leaders have the same permissions as org admins but can also promote other users to admin, can't be demoted or deleted (Org Leader Management Screen)
-
-# Basic Menu
-# School Assignments Page Functionality
-# School Game Page Functionality (leave for now)
-# School Content Page Functionality
-# Community Posts Page Functionality
-# Community Create Post Page Functionality
-# Fix Register Page for new user_types (Student, Teacher, Admin, Super Admin)
-
-# Kale Tasks
-# Register Page
-# School Assignments Page
-# Create Assignment Page
 class KomodoHubApp(App):
     def build(self):
         self.sm = ScreenManager()
         self.current_org_type = None
         self.current_org = None
         self.current_user = None
-        self.user_type = None
+        self.current_user_type = None
         self.current_class = None
 
         self.sm.add_widget(LoginScreen(name="login"))
@@ -551,6 +799,9 @@ class KomodoHubApp(App):
         self.sm.add_widget(SchoolScreen(name="school"))
         self.sm.add_widget(ClassContentScreen(name="school_content"))
         self.sm.add_widget(SchoolAssignmentsScreen(name="school_assignments"))
+        self.sm.add_widget(AddAssignmentScreen(name="add_assignment"))
+        self.sm.add_widget(AssignmentSubmissionScreen(name="submit_assignment"))
+        self.sm.add_widget(AssignmentGradingScreen(name="grade_assignment"))
         self.sm.add_widget(SchoolGameScreen(name="school_game"))
 
         self.sm.add_widget(OrganisationsScreen(name='organisations'))

@@ -22,7 +22,7 @@ def get_user_info(username):
     """
     Retrieves user information from the database.
     """
-    query = "SELECT password, encrypted_aes, rsa_key, org_type, user_type FROM user_info WHERE username = ?"
+    query = "SELECT password, encrypted_aes, rsa_key, org_type, user_type, user_class, user_org FROM user_info WHERE username = ?"
     return execute_query(query, (username,), fetch_one=True)
 
 def get_organisations():
@@ -106,13 +106,71 @@ def insert_community_post(organisation, content, sender):
     params = (organisation, content, sender, datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
     execute_query(query, params)
 
+def create_organisation(org_name, address):
+    """
+    Creates a new organisation in the database.
+    """
+    query = ("INSERT INTO Organisations (name, address, created_at) "
+             "VALUES (?, ?, ?)")
+    params = (org_name, address, datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+    execute_query(query, params)
 
+def delete_organisation(org_id):
+    """
+    Deletes an organisation from the database.
+    """
+    query = "DELETE FROM organisations WHERE organisation_id = ?"
+    execute_query(query, (org_id,))
 
-# Create Organisation
-# Delete Organisation
-# Delete user
-# Promote User to Amin/Owner/Teacher
-# Change Organisation Information
-# Reset User Password
-# Move Student's Class
-# And others
+def delete_user(user_id):
+    """
+    Deletes a user from the database.
+    """
+    query = "DELETE FROM user_info WHERE user_id = ?"
+    execute_query(query, (user_id,))
+
+def promote_user(user_id, role):
+    """
+    Promotes a user to a specified role.
+    """
+    query = "UPDATE user_info SET role = ? WHERE user_id = ?"
+    execute_query(query, (role, user_id))
+
+def reset_password(username, new_password):
+    """
+    Resets a user's password in the database.
+    """
+    query = "UPDATE user_info SET password = ? WHERE username = ?"
+    execute_query(query, (new_password, username))
+
+def move_student_class(student_id, new_class_id):
+    """
+    Moves a student to a different class.
+    """
+    query = "UPDATE Enrollments SET class_id = ? WHERE user_id = ?"
+    execute_query(query, (new_class_id, student_id))
+
+def get_org_type(org_name):
+    query = "SELECT org_type FROM organisations WHERE org_name = ?"
+    return execute_query(query, (org_name,), fetch_one=True)
+
+def get_org_users(org_id):
+    query = "SELECT user_id, username, user_type, user_org, user_class FROM user_info WHERE user_org = ?"
+    return execute_query(query, (org_id,))
+
+def update_user_type(user_id, new_type):
+    query = "UPDATE user_info SET user_type = ? WHERE user_id = ?"
+    execute_query(query, (new_type, user_id))
+
+def get_all_users():
+    query = "SELECT user_id, username, user_type, user_org, user_class FROM user_info"
+    return execute_query(query)
+
+def get_encryption_keys(username):
+    query = "SELECT encrypted_aes, rsa_key FROM user_info WHERE username = ?"
+    params = (username,)
+    return execute_query(query, params, fetch_one=True)
+
+def get_org_rows():
+    query = "SELECT * FROM Organisations"
+    return execute_query(query)

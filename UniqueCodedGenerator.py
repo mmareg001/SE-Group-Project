@@ -1,6 +1,7 @@
 import random
 import string
 import sqlite3
+import os
 
 DB_NAME = "project_database.db"
 
@@ -41,3 +42,4 @@ def generate_code(amount, organisation, class_id=None):
 #print(generate_code(1, "L3Zk"))
 #print(generate_code(1, "L3Zk", "AC41"))
 #print(generate_code(2, "R9m2"))
+#print(generate_code(1, "0000"))
