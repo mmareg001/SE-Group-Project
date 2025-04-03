@@ -57,6 +57,7 @@ def register(code, username, password):
 #        for col in row:
 #            print(col)
 
+#to allow user to change password
 def change_password(username, current_password, new_password):
     with sqlite3.connect(DB_NAME) as conn:
         cursor = conn.cursor()
