@@ -13,9 +13,10 @@
             Ellipse:
                 pos: self.pos
                 size: self.size
+
     FloatLayout:
         ScrollView:
-            size_hint: (0.8, 0.5)
+            size_hint: (0.8, 0.6)
             pos_hint: {'center_x': 0.5, 'center_y': 0.5}
 
             BoxLayout:
@@ -152,11 +153,11 @@
 
         TextInput:
             id: assignment_grade
-            text: 'Please enter the grade number out of 100'
+            hint_text: 'Please enter the grade number out of 100'
 
         TextInput:
             id: assignment_feedback
-            text: 'Please enter any feedback you would like to give'
+            hint_text: 'Please enter any feedback you would like to give'
 
         Button:
             text: 'Submit'
