@@ -20,6 +20,7 @@ import Encryption
 import Account_Register
 import database
 
+
 # Load all .kv files from the UI_Menus directory
 for file in os.listdir("UI_Menus"):
     if file.endswith(".kv"):
@@ -128,7 +129,7 @@ class LoginScreen(BaseScreen):
 
         #updating profile pic upon login
         app = App.get_running_app()
-        app.root.current = 'account_page'  #swtich screen
+        app.root.current = 'account_page'  #switcch screen
 
         #access the ProfilePicButton and update the image
         account_screen = app.root.get_screen('account_page')
@@ -209,6 +210,20 @@ class RegisterScreen(BaseScreen):
                 komodoHubApp.sm.current = 'login'
         except Exception as e:
             self.ids.register_message.text = str(e)
+
+class ChangePasswordScreen(Screen):
+    def submit_password_change(self):
+        username = self.ids.username.text
+        current_password = self.ids.current_password.text
+        new_password = self.ids.new_password.text
+        confirm_new_password = self.ids.confirm_new_password.text
+
+        if new_password != confirm_new_password:
+            print("New passwords do not match")
+            return
+
+        message = change_password(username, current_password, new_password)
+        print(message)
 
 class OrganisationsScreen(BaseScreen):
     """
@@ -563,6 +578,7 @@ class KomodoHubApp(App):
 
         self.sm.add_widget(LoginScreen(name="login"))
         self.sm.add_widget(RegisterScreen(name="register"))
+        self.sm.add_widget(ChangePasswordScreen(name="change_password"))
         self.sm.add_widget(HomeScreen(name="home"))
         self.sm.add_widget(ReportScreen(name="report"))
 

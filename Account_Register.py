@@ -56,3 +56,35 @@ def register(code, username, password):
 #    for row in cursor.fetchall():
 #        for col in row:
 #            print(col)
+
+def change_password(username, current_password, new_password):
+    with sqlite3.connect(DB_NAME) as conn:
+        cursor = conn.cursor()
+
+        cursor.execute("SELECT password, encrypted_aes, rsa_key FROM user_info WHERE username = ?", (username,))
+        result = cursor.fetchone()
+
+        if not result:
+            return "User not found"
+
+        encrypted_password, encrypted_aes, rsa_key = result
+
+        encryptor = Encryption.HybridEncryptor()
+        try:
+            decrypted_password = encryptor.decrypt_aes(encrypted_password, encrypted_aes, rsa_key)
+        except Exception:
+            return "Error decrypting stored password"
+
+        if current_password != decrypted_password:
+            return "Current password is incorrect"
+
+        new_encrypted_password, new_encrypted_aes, new_rsa_key = encryptor.encrypt_aes(new_password)
+
+        cursor.execute(
+            "UPDATE user_info SET password = ?, encrypted_aes = ?, rsa_key = ? WHERE username = ?",
+            (new_encrypted_password, new_encrypted_aes, new_rsa_key, username)
+        )
+        conn.commit()
+        return "Password changed successfully!"
+
+                                           
