@@ -4,6 +4,7 @@ from kivy.app import App
 from kivy.uix.behaviors import ButtonBehavior
 from kivy.uix.recycleview.views import RecycleDataViewBehavior
 from kivy.uix.screenmanager import ScreenManager, Screen
+from kivy.uix.scrollview import ScrollView
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.button import Button
 from kivy.uix.label import Label
@@ -56,22 +57,13 @@ class BaseScreen(Screen):
             else:
                 komodoHubApp.sm.current = 'login'
 
-    class ProfilePic(ButtonBehavior, Image):
-        def on_release(self):
-            app = App.get_running_app()
-            if app.current_org_type:
-                komodoHubApp.sm.current = 'account_page'
-            else:
-                komodoHubApp.sm.current = 'login'
 
-        def update_profilePic(self):
-            self.image.source = "Profile1.png"
-            self.image.reload()
 
+            # change the theme either light mode or dark mode
 
     class ThemeButton(Button):
         def __init__(self, **kwargs):
-            super(BaseScreen, self).__init__(**kwargs)
+            super().__init__(**kwargs)
             self.theme = 'light'  # this sets the default theme to light
 
             # layout and button
@@ -79,37 +71,56 @@ class BaseScreen(Screen):
             self.toggle_button = Button(
                 text='Switch to Dark Mode',
                 size_hint=(1, 0.1),
-                background_colour=[0.9, 0.9, 0.9, 1],
-                colour=(0, 0, 0, 1)
+                background_color=[0.9, 0.9, 0.9, 1],
+                color=(0, 0, 0, 1)
             )
-            self.toggle_button.bind(on_press=self.toggle_button)
+            self.toggle_button.bind(on_press=self.change_theme)
 
             self.layout.add_widget(self.toggle_button)
             self.add_widget(self.layout)
 
             with self.canvas.before:
-                self.bg_colour = Color(1, 1, 1, 1)
+                self.bg_color = Color(1, 1, 1, 1)
                 self.bg_rect = RoundedRectangle(pos=self.pos, seze=self.size)
 
-            self.bind(pose=self.update_rect, size=self.update_rect)
+            self.bind(pos=self.update_rect, size=self.update_rect)
 
         def change_theme(self, instance):
             if self.theme == 'light':
                 self.theme == 'dark'
-                self.bg_colour.rgba = (0.1, 0.1, 0.1, 1)
-                self.toggle_button.background_colour = (0.2, 0.2, 0.2, 1)
-                self.toggle_button.colour = (1, 1, 1, 1)
+                self.bg_color.rgba = (0.1, 0.1, 0.1, 1)
+                self.toggle_button.background_color = (0.2, 0.2, 0.2, 1)
+                self.toggle_button.color = (1, 1, 1, 1)
                 self.toggle_button.text = 'Switch to Light Mode'
             else:
                 self.theme = 'light'
-                self.bg_colour.rgba(1, 1, 1, 1)
-                self.toggle_button.background_colour = (0.9, 0.9, 0.9, 1)
-                self.toggle_button.colour = (0, 0, 0, 1)
+                self.bg_color.rgba(1, 1, 1, 1)
+                self.toggle_button.background_color = (0.9, 0.9, 0.9, 1)
+                self.toggle_button.color = (0, 0, 0, 1)
                 self.toggle_button.text = 'Switch to Dark Mode'
 
         def update_rect(self, *args):
             self.bg_rect.pos = self.pos
             self.bg_rect.size = self.size
+
+
+class ProfilePicButton(ButtonBehavior, Image):
+    def _init_(self, **kwargs):
+        super()._init_(**kwargs)
+        self.source = "Assets/ProfilePictures/Placeholder.png"
+
+    def on_release(self):
+        app = App.get_running_app()
+        if app.current_org_type:
+            komodoHubApp.sm.current = 'account_page'
+        else:
+            komodoHubApp.sm.current = 'login'
+
+    def update_profilePic(self):
+        self.source = "Assets/ProfilePictures/Profile1.jpg"
+        self.reload()
+    # self.image = Image(size_hint=(None, None), width=400, height=400)
+    #  self.layout.add_widget(self.image)
 
 
 class LoginScreen(BaseScreen):
@@ -123,9 +134,20 @@ class LoginScreen(BaseScreen):
         username = self.ids.username.text
         password = self.ids.password.text
 
-        PROFILE_PIC_PATH = "Assets/Profile1.jpg"
-        #self.profile_image = Image(size_hint=(None, None), width=400, height=400)
-        #self.layout.add_widget(self.profile_image)
+        #updating profile pic upon login
+        app = App.get_running_app()
+        app.root.current = 'account_page'  #switcch screen
+
+        #access the ProfilePicButton and update the image
+        account_screen = app.root.get_screen('account_page')
+        profile_pic = account_screen.ids.profile_pic
+        profile_pic.update_profilePic()
+
+
+        #PROFILE_PIC_PATH = "Assets/ProfilePictures/Profile1.png"
+        # to be added to the login screen
+      # self.profile_image = Image(size_hint=(None, None), width=400, height=400)
+     #self.layout.add_widget(self.profile_image)
 
         # Check if the username and password match a record in the database
         result = database.get_user_info(username)
@@ -150,6 +172,7 @@ class LoginScreen(BaseScreen):
         else:
             self.ids.login_message.text = "User not found!"
 
+#if username exists, change the profile picture
             if result:
                 if os.path.exists(PROFILE_PIC_PATH):
                     self.profile_image.source = PROFILE_PIC_PATH
@@ -196,6 +219,20 @@ class RegisterScreen(BaseScreen):
                 komodoHubApp.sm.current = 'login'
         except Exception as e:
             self.ids.register_message.text = str(e)
+
+class ChangePasswordScreen(Screen):
+    def submit_password_change(self):
+        username = self.ids.username.text
+        current_password = self.ids.current_password.text
+        new_password = self.ids.new_password.text
+        confirm_new_password = self.ids.confirm_new_password.text
+
+        if new_password != confirm_new_password:
+            print("New passwords do not match")
+            return
+
+        message = change_password(username, current_password, new_password)
+        print(message)
 
 class OrganisationsScreen(BaseScreen):
     """
@@ -467,6 +504,7 @@ class ContactsScreen(BaseScreen):
             else:
                 self.ids.user_error_message.text = 'User not found!'
 
+
 class ReportScreen(BaseScreen):
 
 
@@ -496,8 +534,8 @@ class Posts(RecycleView):
             app = App.get_running_app()
             self.data = []
             self.refresh_from_data()
-            
-          
+
+
         def reload(self):
             app = App.get_running_app()
             if(app.current_org_type == "school"):
@@ -747,7 +785,7 @@ class CommunityCreatePostScreen(BaseScreen):
             komodoHubApp.sm.current = 'school_content'
         else:
             komodoHubApp.sm.current = 'community_posts'
-        
+
 
 class SchoolGameScreen(BaseScreen):
     pass
@@ -795,11 +833,12 @@ class KomodoHubApp(App):
 
         self.sm.add_widget(SchoolScreen(name="school"))
         self.sm.add_widget(ClassContentScreen(name="school_content"))
+        self.sm.add_widget(SchoolGameScreen(name="school_game"))
+
         self.sm.add_widget(SchoolAssignmentsScreen(name="school_assignments"))
         self.sm.add_widget(AddAssignmentScreen(name="add_assignment"))
         self.sm.add_widget(AssignmentSubmissionScreen(name="submit_assignment"))
         self.sm.add_widget(AssignmentGradingScreen(name="grade_assignment"))
-        self.sm.add_widget(SchoolGameScreen(name="school_game"))
 
         self.sm.add_widget(OrganisationsScreen(name='organisations'))
         self.sm.add_widget(CommunityPostsScreen(name='community_posts'))

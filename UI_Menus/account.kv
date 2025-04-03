@@ -17,7 +17,11 @@
                 text: 'LogOut'
                 on_release: root.log_out()
 
-            Button:
-                text: 'Change Profile Picture'
-                on_release: app.root.current = 'change_profile_picture'
+            ProfilePicButton:
+                id: profile_pic
 
+            Label:
+                text: 'Change Profile Picture'
+
+            ThemeButton:
+                text: 'Change Theme'
