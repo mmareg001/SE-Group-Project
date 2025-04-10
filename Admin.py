@@ -542,10 +542,10 @@ class OrgConsole(AdminBaseScreen, BoxLayout):
 class KomodoHubAppAdmin(App):
     def build(self):
         self.sm = ScreenManager()
-        self.current_org_type = "komodo"
-        self.current_org = "0000"
-        self.current_user = "admin"
-        self.current_user_type = "komodo_admin"
+        self.current_org_type = None
+        self.current_org = None
+        self.current_user = None
+        self.current_user_type = None
         self.sm.add_widget(LoginScreen(name="login"))
         self.sm.add_widget(UsersConsole(name="AdminDash"))
         self.sm.add_widget(OrgConsole(name="org_admin"))
